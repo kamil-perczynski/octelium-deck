@@ -279,7 +279,7 @@
 
       <!-- VPC edge -->
       <g data-s="1" class="aws"><rect class="b" x="176" y="98" width="100" height="36" rx="5"/><text class="st1" x="226" y="113">IGW</text><text class="st2" x="226" y="126">public route</text></g>
-      <g data-s="2" class="aws"><rect class="b" x="388" y="98" width="100" height="36" rx="5"/><text class="st1" x="438" y="113">Elastic IP</text><text class="st2" x="438" y="126">redacted</text></g>
+      <g data-s="2" class="aws"><rect class="b" x="388" y="98" width="100" height="36" rx="5"/><text class="st1" x="438" y="113">Elastic IP</text><text class="st2" x="438" y="126">203.0.113.10</text></g>
 
       <!-- Private subnets -->
       <g data-s="6" class="store"><rect class="b" x="548" y="214" width="128" height="36" rx="5"/><text class="st1" x="612" y="229">RDS Postgres 17</text><text class="st2" x="612" y="242">IAM auth · TLS</text></g>
@@ -1276,7 +1276,7 @@
       <div>
         <h3>Scope and method</h3>
         <ul>
-          <li><b>In scope:</b> AWS account <code>&lt;redacted&gt;</code> (eu-north-1), the EC2 node, k3s, Octelium 0.54, RDS, Cognito, the GitHub repo and CI, Grafana Cloud, the path to the VPS cluster.</li>
+          <li><b>In scope:</b> AWS account <code>123456789012</code> (eu-north-1), the EC2 node, k3s, Octelium 0.54, RDS, Cognito, the GitHub repo and CI, Grafana Cloud, the path to the VPS cluster.</li>
           <li><b>Method:</b> live state read from the AWS APIs, <code>kubectl</code> and <code>octeliumctl</code>. Each entry point traced to what an attacker reaches from it.</li>
           <li><b>Two buckets:</b> <span class="st poc">POC shortcuts</span> are the standard production baseline, skipped on purpose and fixed in production without discussion. <b>Findings</b> are issues in the design itself.</li>
           <li><b>Out of scope:</b> Octelium's and Google's own code, the VPS host.</li>
