@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Octelium demo · One door into a small cloud</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --bg:      #1d2030;
+      --paper:   #2d3142;
+      --paper-2: #393e53;
+      --ink:     #f5f5f5;
+      --body:    #dcdddf;
+      --muted:   #bfc0c0;
+      --soft:    #949eb2;
+      --rule:    rgba(245,245,245,0.12);
+      --accent:  #f08a59;
+      --link:    #739fdf;
+      --sans:    'Geist', system-ui, sans-serif;
+      --serif:   'Instrument Serif', serif;
+      --mono:    'Geist Mono', ui-monospace, monospace;
+    }
+    html { scroll-snap-type: y mandatory; background: var(--bg); color-scheme: dark; }
+    body { margin: 0; font-family: var(--sans); color: var(--ink); counter-reset: slide; -webkit-font-smoothing: antialiased; }
+
+    /* One 16:9 slide per screen; every size inside is in em of the slide width / 80 */
+    section {
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      scroll-snap-align: start;
+      counter-increment: slide;
+    }
+    .slide {
+      position: relative;
+      width: min(96vw, calc(96vh * 16 / 9));
+      aspect-ratio: 16 / 9;
+      font-size: min(1.2vw, 2.1333vh);
+      background:
+        radial-gradient(circle at 1px 1px, rgba(245,245,245,0.06) 1px, transparent 0) 0 0 / 1.375em 1.375em,
+        radial-gradient(ellipse at 100% 0%, rgba(115,159,223,0.06), transparent 50%),
+        var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 0.6em;
+      box-shadow: 0 2.5em 5em rgba(0,0,0,0.45);
+      padding: 3em 3.5em 3.2em;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .slide.title {
+      background:
+        radial-gradient(circle at 1px 1px, rgba(245,245,245,0.06) 1px, transparent 0) 0 0 / 1.375em 1.375em,
+        radial-gradient(ellipse at 88% 12%, rgba(240,138,89,0.22), transparent 45%),
+        radial-gradient(ellipse at 10% 100%, rgba(115,159,223,0.12), transparent 50%),
+        var(--paper);
+      justify-content: center;
+    }
+    /* Progress bar, --p set per slide by the script */
+    .slide::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: calc(var(--p, 0) * 100%);
+      background: linear-gradient(90deg, rgba(240,138,89,0.15), var(--accent));
+    }
+    .slide::after {
+      content: counter(slide, decimal-leading-zero);
+      position: absolute;
+      right: 3.5em;
+      bottom: 1.4em;
+      font: 0.7em var(--mono);
+      letter-spacing: 0.18em;
+      color: var(--soft);
+    }
+    .eyebrow {
+      font: 500 0.72em var(--mono);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--soft);
+      margin: 0 0 0.8em;
+    }
+    .eyebrow b { color: var(--accent); font-weight: 500; }
+    h1 { font: 400 5.4em/1 var(--serif); letter-spacing: -0.02em; margin: 0 0 0.45em; color: var(--ink); }
+    h1 em { font-style: italic; color: var(--accent); }
+    h2 { font: 400 2.5em/1.08 var(--serif); letter-spacing: -0.015em; margin: 0 0 0.6em; color: var(--ink); }
+    p, li { font-size: 1.02em; line-height: 1.55; margin: 0; color: var(--body); }
+    b { color: var(--ink); font-weight: 600; }
+    .lede { font-size: 1.3em; line-height: 1.45; color: var(--muted); max-width: 38em; margin-bottom: 2.4em; }
+    ul { margin: 0; padding-left: 1.1em; }
+    li { margin-bottom: 0.65em; }
+    li::marker { color: var(--accent); }
+    code {
+      font: 0.86em var(--mono);
+      color: var(--ink);
+      background: rgba(245,245,245,0.07);
+      border: 1px solid rgba(245,245,245,0.08);
+      padding: 0.02em 0.32em;
+      border-radius: 3px;
+    }
+    .built {
+      margin-top: auto;
+      padding-top: 0.9em;
+      border-top: 1px solid var(--rule);
+      font: 0.72em/1.7 var(--mono);
+      color: var(--soft);
+    }
+    .built::before { content: "BUILT WITH  "; letter-spacing: 0.18em; color: var(--accent); }
+    .built code { font-size: 1em; }
+
+    /* Layouts */
+    .split { display: grid; grid-template-columns: 34% 1fr; gap: 2.5em; flex: 1; min-height: 0; }
+    .split .text { display: flex; flex-direction: column; min-height: 0; }
+    .split .visual, .full { flex: 1; min-height: 0; display: flex; }
+    .split .visual svg, .full svg { width: 100%; height: 100%; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.6em; }
+    .chip {
+      font: 0.75em var(--mono);
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: rgba(245,245,245,0.04);
+      border: 1px solid rgba(245,245,245,0.16);
+      border-radius: 2em;
+      padding: 0.4em 1em;
+    }
+    .cards { display: grid; gap: 1.4em; flex: 1; align-content: start; }
+    .cards.c4 { grid-template-columns: repeat(4, 1fr); }
+    .cards.c3 { grid-template-columns: repeat(3, 1fr); }
+    .card {
+      background: linear-gradient(180deg, rgba(245,245,245,0.06), rgba(245,245,245,0.02));
+      border: 1px solid var(--rule);
+      border-top: 2px solid var(--accent);
+      border-radius: 6px;
+      padding: 1.3em 1.4em;
+    }
+    .card .n { font: 600 0.72em var(--mono); letter-spacing: 0.16em; color: var(--accent); }
+    .card h3 { font: 600 1.15em var(--sans); color: var(--ink); margin: 0.45em 0 0.5em; }
+    .card p { font-size: 0.92em; color: var(--muted); }
+    .layers { columns: 2; column-gap: 3.5em; font-size: 1.1em; color: var(--ink); }
+    .layers div { break-inside: avoid; padding: 0.6em 0; border-bottom: 1px solid var(--rule); }
+    .layers span { font: 0.75em var(--mono); color: var(--accent); letter-spacing: 0.1em; display: inline-block; width: 3em; }
+    .layers em { font-style: normal; color: var(--soft); font-size: 0.85em; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 3em; flex: 1; min-height: 0; }
+    .cols h3 { font: 500 0.75em var(--mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin: 0 0 1em; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.88em; }
+    th { font: 500 0.78em var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft); text-align: left; border-bottom: 1px solid rgba(245,245,245,0.25); padding: 0.5em 0.6em; }
+    td { color: var(--body); border-bottom: 1px solid var(--rule); padding: 0.6em; vertical-align: top; line-height: 1.4; }
+    tr:hover td { background: rgba(245,245,245,0.03); }
+    .note { font-size: 0.9em; color: var(--soft); margin-top: 1em; }
+    .hint { position: absolute; left: 3.5em; bottom: 1.4em; font: 0.7em var(--mono); letter-spacing: 0.12em; color: var(--soft); }
+
+    /* Security audit: severity badges, status dots, findings tally */
+    .sev { display: inline-block; min-width: 4.6em; text-align: center; font: 600 0.72em var(--mono); letter-spacing: 0.1em; padding: 0.2em 0.5em; border-radius: 3px; border: 1px solid; }
+    .sev.crit { color: #1d2030; background: #ff7b72; border-color: #ff7b72; }
+    .sev.high { color: #f08a59; background: rgba(240,138,89,0.12); border-color: rgba(240,138,89,0.55); }
+    .sev.med  { color: #f08a59; background: rgba(240,138,89,0.12); border-color: rgba(240,138,89,0.55); }
+    .sev.low  { color: #949eb2; background: rgba(148,158,178,0.10); border-color: rgba(148,158,178,0.40); }
+    .st { font: 500 0.76em var(--mono); letter-spacing: 0.06em; white-space: nowrap; }
+    .st::before { content: "●"; margin-right: 0.45em; }
+    .st.open     { color: #e3b341; }
+    .st.poc      { color: #d2a8ff; }
+    .st.accepted { color: #949eb2; }
+    .st.partial  { color: #739fdf; }
+    .st.done     { color: #7ee2a8; }
+    .legend { display: flex; gap: 1.6em; flex-wrap: wrap; margin-top: 0.8em; }
+    table.audit { font-size: 0.8em; }
+    table.audit td { padding: 0.42em 0.6em; }
+    table.audit.ids td:first-child { font-family: var(--mono); color: var(--soft); white-space: nowrap; }
+    table.audit td:first-child b { color: var(--ink); }
+    table.audit th:last-child, table.audit td:last-child { color: var(--muted); }
+    table.audit.dense { font-size: 0.74em; }
+    table.audit.dense td { padding: 0.36em 0.6em; }
+    .tally { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8em; margin-bottom: 1.2em; }
+    .tally div { border: 1px solid var(--rule); border-radius: 6px; padding: 0.7em 0.9em; background: rgba(245,245,245,0.03); }
+    .tally b { display: block; font: 400 2.6em/1 var(--serif); }
+    .tally span { font: 500 0.7em var(--mono); letter-spacing: 0.14em; color: var(--soft); }
+    .verdict { border-left: 3px solid var(--accent); padding: 0.2em 0 0.2em 1em; font-size: 1.05em; }
+    .cards.tight { gap: 1em; }
+    .cards.tight .card { padding: 1em 1.15em; }
+    .cards.tight .card h3 { margin: 0.3em 0 0.4em; }
+    .cards.tight .card p { font-size: 0.8em; line-height: 1.45; }
+    .cards.tight .card p + p { margin-top: 0.5em; }
+    .card p b { color: var(--ink); }
+    .card .why b { color: #d2a8ff; }
+    .card .prod b { color: #7ee2a8; }
+    .card ol, .card ul { margin: 0.2em 0 0.8em; padding-left: 1.2em; }
+    .card li { font-size: 0.84em; line-height: 1.4; margin-bottom: 0.35em; color: var(--body); }
+    svg .as1  { fill: #f5f5f5; font: 600 11px 'Geist', sans-serif; }
+    svg .as2  { fill: #bfc0c0; font: 8.5px 'Geist Mono', monospace; }
+    svg .asid { font: 600 8px 'Geist Mono', monospace; letter-spacing: 0.08em; text-anchor: end; }
+    svg .azl  { fill: rgba(245,245,245,0.45); font: 7.5px 'Geist Mono', monospace; letter-spacing: 0.16em; }
+
+    /* Classes used by the inlined diagrams (docs/diagrams/*.html), dark skin */
+    svg .zl  { fill: rgba(245,245,245,0.40); font: 7px 'Geist Mono', monospace; letter-spacing: 0.14em; text-anchor: middle; }
+    svg .al  { fill: #bfc0c0; font: 8px 'Geist Mono', monospace; letter-spacing: 0.08em; text-anchor: middle; }
+    svg .acc { fill: #f08a59; }
+    svg .tag { font: 7px 'Geist Mono', monospace; letter-spacing: 0.08em; text-anchor: middle; }
+    svg .nt  { fill: #f5f5f5; font: 600 12px 'Geist', sans-serif; text-anchor: middle; }
+    svg .ns  { fill: #bfc0c0; font: 9px 'Geist Mono', monospace; text-anchor: middle; }
+    svg .note { fill: #bfc0c0; font: 8px 'Geist Mono', monospace; }
+    svg .lgh { fill: #949eb2; font: 8px 'Geist Mono', monospace; letter-spacing: 0.18em; }
+    svg .lg  { fill: #bfc0c0; font: 8.5px 'Geist', sans-serif; }
+
+    /* Build-up stage: parts of the current step glow (.new), later steps are removed */
+    .stage rect.b { fill: #393e53; stroke: rgba(245,245,245,0.55); stroke-width: 1; }
+    .stage .ext rect.b   { fill: #3b3f4f; stroke: #949eb2; }
+    .stage .aws rect.b   { fill: #31354a; stroke: rgba(245,245,245,0.30); }
+    .stage .store rect.b { fill: #36394b; stroke: #bfc0c0; }
+    .stage .core rect.b  { stroke: #f5f5f5; stroke-width: 1.6; }
+    .stage .new rect.b   { fill: #483d45; stroke: #f08a59; stroke-width: 1.6; filter: drop-shadow(0 0 7px rgba(240,138,89,0.45)); }
+    .stage rect.z { fill: none; stroke: rgba(245,245,245,0.22); stroke-width: 1; stroke-dasharray: 4 3; }
+    .stage .new rect.z { stroke: #f08a59; stroke-width: 1.4; filter: drop-shadow(0 0 5px rgba(240,138,89,0.35)); }
+    .stage .new .zl { fill: #f08a59; }
+    .stage .a { stroke: #bfc0c0; stroke-width: 1.3; fill: none; marker-end: url(#arrow); }
+    .stage .a.new { stroke: #f08a59; stroke-width: 1.6; marker-end: url(#arrow-accent); filter: drop-shadow(0 0 4px rgba(240,138,89,0.5)); }
+    .stage .st1 { fill: #f5f5f5; font: 600 11px 'Geist', sans-serif; text-anchor: middle; }
+    .stage .st2 { fill: #bfc0c0; font: 8.5px 'Geist Mono', monospace; text-anchor: middle; }
+
+    @media print {
+      html { scroll-snap-type: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      section { height: auto; page-break-after: always; }
+      .slide { width: 1280px; font-size: 16px; box-shadow: none; border-radius: 0; }
+      .hint { display: none; }
+      @page { size: 1280px 720px; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Shared SVG defs for every diagram on the page (a 0x0 svg, not display:none, so markers render) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+        <circle cx="1" cy="1" r="0.9" fill="rgba(245,245,245,0.10)"/>
+      </pattern>
+      <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bfc0c0"/></marker>
+      <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#f08a59"/></marker>
+      <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#739fdf"/></marker>
+    </defs>
+  </svg>
+
+  <!-- The machine, built up layer by layer. data-s = the build step that adds the element. -->
+  <template id="stage">
+    <svg class="stage" viewBox="0 0 720 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The Octelium demo machine, built layer by layer">
+      <!-- Zones -->
+      <g data-s="1"><rect class="z" x="136" y="8" width="576" height="544" rx="8"/><rect x="148" y="2" width="96" height="12" rx="2" fill="#2d3142"/><text class="zl" x="196" y="11">AWS · EU-NORTH-1</text></g>
+      <g data-s="1"><rect class="z" x="152" y="84" width="544" height="460" rx="8"/><rect x="532" y="78" width="136" height="12" rx="2" fill="#2d3142"/><text class="zl" x="600" y="87">VPC 10.60.0.0/16 · NO NAT</text></g>
+      <g data-s="1"><rect class="z" x="164" y="144" width="360" height="392" rx="8"/><rect x="178" y="138" width="108" height="12" rx="2" fill="#2d3142"/><text class="zl" x="232" y="147">PUBLIC 10.60.0.0/24</text></g>
+      <g data-s="1"><rect class="z" x="536" y="144" width="152" height="392" rx="8"/><rect x="568" y="138" width="88" height="12" rx="2" fill="#2d3142"/><text class="zl" x="612" y="147">PRIVATE · 2 AZS</text></g>
+      <g data-s="2"><rect class="z" x="176" y="156" width="336" height="372" rx="8"/><rect x="316" y="150" width="188" height="12" rx="2" fill="#2d3142"/><text class="zl" x="410" y="159">EC2 T4G.MEDIUM · SG 443 · 53820/UDP</text></g>
+      <g data-s="3"><rect class="z" x="192" y="176" width="304" height="344" rx="8"/><rect x="372" y="170" width="116" height="12" rx="2" fill="#2d3142"/><text class="zl" x="430" y="179">K3S V1.37 · ONE NODE</text></g>
+
+      <!-- Arrows (behind nodes) -->
+      <line data-s="1" class="a" x1="124" y1="116" x2="176" y2="116"/>
+      <line data-s="4" class="a" x1="124" y1="206" x2="208" y2="206"/>
+      <line data-s="5" class="a" x1="300" y1="192" x2="300" y2="64"/>
+      <line data-s="6" class="a" x1="480" y1="232" x2="548" y2="232"/>
+      <line data-s="8" class="a" x1="124" y1="390" x2="208" y2="390"/>
+      <line data-s="9" class="a" x1="208" y1="434" x2="124" y2="434"/>
+      <line data-s="10" class="a" x1="208" y1="252" x2="124" y2="252"/>
+
+      <!-- Outside AWS -->
+      <g data-s="1" class="ext"><rect class="b" x="8" y="98" width="116" height="36" rx="5"/><text class="st1" x="66" y="113">Internet</text><text class="st2" x="66" y="126">0.0.0.0/0</text></g>
+      <g data-s="4" class="ext"><rect class="b" x="8" y="188" width="116" height="36" rx="5"/><text class="st1" x="66" y="203">Users · CI</text><text class="st2" x="66" y="216">octelium client</text></g>
+      <g data-s="10" class="ext"><rect class="b" x="8" y="234" width="116" height="36" rx="5"/><text class="st1" x="66" y="249">VPS k8s</text><text class="st2" x="66" y="262">kube API :6443</text></g>
+      <g data-s="8" class="ext"><rect class="b" x="8" y="372" width="116" height="36" rx="5"/><text class="st1" x="66" y="387">GitHub</text><text class="st2" x="66" y="400">octelium-gitops</text></g>
+      <g data-s="9" class="ext"><rect class="b" x="8" y="416" width="116" height="36" rx="5"/><text class="st1" x="66" y="431">Grafana Cloud</text><text class="st2" x="66" y="444">metrics · logs</text></g>
+
+      <!-- AWS managed services -->
+      <g data-s="7" class="aws"><rect class="b" x="152" y="28" width="100" height="36" rx="5"/><text class="st1" x="202" y="43">S3 issuer</text><text class="st2" x="202" y="56">OIDC keys</text></g>
+      <g data-s="5" class="aws"><rect class="b" x="263" y="28" width="100" height="36" rx="5"/><text class="st1" x="313" y="43">Cognito</text><text class="st2" x="313" y="56">Google login</text></g>
+      <g data-s="5" class="aws"><rect class="b" x="374" y="28" width="100" height="36" rx="5"/><text class="st1" x="424" y="43">Route53</text><text class="st2" x="424" y="56">DNS · DNS-01</text></g>
+      <g data-s="7" class="aws"><rect class="b" x="485" y="28" width="100" height="36" rx="5"/><text class="st1" x="535" y="43">STS</text><text class="st2" x="535" y="56">IRSA roles</text></g>
+      <g data-s="7" class="aws"><rect class="b" x="596" y="28" width="100" height="36" rx="5"/><text class="st1" x="646" y="43">Secrets Mgr</text><text class="st2" x="646" y="56">Grafana token</text></g>
+
+      <!-- VPC edge -->
+      <g data-s="1" class="aws"><rect class="b" x="176" y="98" width="100" height="36" rx="5"/><text class="st1" x="226" y="113">IGW</text><text class="st2" x="226" y="126">public route</text></g>
+      <g data-s="2" class="aws"><rect class="b" x="388" y="98" width="100" height="36" rx="5"/><text class="st1" x="438" y="113">Elastic IP</text><text class="st2" x="438" y="126">redacted</text></g>
+
+      <!-- Private subnets -->
+      <g data-s="6" class="store"><rect class="b" x="548" y="214" width="128" height="36" rx="5"/><text class="st1" x="612" y="229">RDS Postgres 17</text><text class="st2" x="612" y="242">IAM auth · TLS</text></g>
+
+      <!-- Inside k3s -->
+      <g data-s="4" class="core"><rect class="b" x="208" y="192" width="272" height="72" rx="5"/><text class="st1" x="344" y="216">Octelium</text><text class="st2" x="344" y="232">ingress :443 · WireGuard :53820</text><text class="st2" x="344" y="246">identity · policy · audit</text></g>
+      <g data-s="3"><rect class="b" x="208" y="284" width="132" height="36" rx="5"/><text class="st1" x="274" y="299">k3s API</text><text class="st2" x="274" y="312">secrets encrypted</text></g>
+      <g data-s="3"><rect class="b" x="348" y="284" width="132" height="36" rx="5"/><text class="st1" x="414" y="299">Pod Security</text><text class="st2" x="414" y="312">+ LimitRanges</text></g>
+      <g data-s="5"><rect class="b" x="208" y="328" width="132" height="36" rx="5"/><text class="st1" x="274" y="343">cert-manager</text><text class="st2" x="274" y="356">Let's Encrypt</text></g>
+      <g data-s="7"><rect class="b" x="348" y="328" width="132" height="36" rx="5"/><text class="st1" x="414" y="343">External Secrets</text><text class="st2" x="414" y="356">AWS → k8s</text></g>
+      <g data-s="8"><rect class="b" x="208" y="372" width="132" height="36" rx="5"/><text class="st1" x="274" y="387">Argo CD</text><text class="st2" x="274" y="400">App of Apps</text></g>
+      <g data-s="7"><rect class="b" x="348" y="372" width="132" height="36" rx="5"/><text class="st1" x="414" y="387">RDS token rotator</text><text class="st2" x="414" y="400">every 10 min</text></g>
+      <g data-s="9"><rect class="b" x="208" y="416" width="132" height="36" rx="5"/><text class="st1" x="274" y="431">OTel collector</text><text class="st2" x="274" y="444">audit · metrics</text></g>
+      <g data-s="7"><rect class="b" x="348" y="416" width="132" height="36" rx="5"/><text class="st1" x="414" y="431">k3s token rotators</text><text class="st2" x="414" y="444">every hour</text></g>
+      <g data-s="9"><rect class="b" x="208" y="460" width="132" height="36" rx="5"/><text class="st1" x="274" y="475">node-exporter</text><text class="st2" x="274" y="488">host metrics</text></g>
+      <g data-s="8"><rect class="b" x="348" y="460" width="132" height="36" rx="5"/><text class="st1" x="414" y="475">NetworkPolicies</text><text class="st2" x="414" y="488">per namespace</text></g>
+    </svg>
+  </template>
+
+  <!-- 01 Title -->
+  <section><div class="slide title">
+    <p class="eyebrow">Octelium demo · AWS eu-north-1 · December 2026</p>
+    <h1>One door into<br><em>a small cloud</em></h1>
+    <p class="lede">How a single EC2 node running k3s and Octelium gives people zero-trust access to Kubernetes, Postgres and Argo CD, built layer by layer from an empty VPC.</p>
+    <div class="chips">
+      <span class="chip">AWS · Terraform / terragrunt</span>
+      <span class="chip">k3s v1.37</span>
+      <span class="chip">Octelium 0.54</span>
+      <span class="chip">Cognito + Google</span>
+      <span class="chip">Argo CD</span>
+      <span class="chip">OpenTelemetry → Grafana Cloud</span>
+    </div>
+    <span class="hint">← → TO NAVIGATE</span>
+  </div></section>
+
+  <!-- 02 Principles -->
+  <section><div class="slide">
+    <p class="eyebrow">The idea</p>
+    <h2>Four rules the whole setup follows</h2>
+    <div class="cards c4">
+      <div class="card"><span class="n">01</span><h3>One door</h3><p>Only 443/tcp and 53820/udp are open to the internet. Every app, database and cluster API sits behind Octelium.</p></div>
+      <div class="card"><span class="n">02</span><h3>Identity, not network</h3><p>Nobody joins a network. Access is granted per person and per Service, checked on every request and written to an audit log.</p></div>
+      <div class="card"><span class="n">03</span><h3>No long-lived secrets</h3><p>Pods get AWS access through IRSA. The credentials Octelium uses upstream rotate every 10 minutes to every hour.</p></div>
+      <div class="card"><span class="n">04</span><h3>Git is the truth</h3><p>Argo CD syncs the cluster from git. CI applies Octelium users and policies. The laptop only bootstraps.</p></div>
+    </div>
+  </div></section>
+
+  <!-- 03 Octelium in 60 seconds -->
+  <section><div class="slide">
+    <p class="eyebrow">Background</p>
+    <h2>Octelium in 60 seconds</h2>
+    <div class="split" style="grid-template-columns: 1fr 34%;">
+      <div class="visual">
+        <svg viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="octelium-title octelium-desc">
+          <title id="octelium-title">How Octelium handles a request</title>
+          <desc id="octelium-desc">A client reaches the Octelium front door over HTTPS or WireGuard. The request goes to the Service's own proxy, which asks the policy engine whether this identity may proceed, injects the upstream credential and forwards it to the upstream. Every decision is written to the audit log.</desc>
+          <line x1="152" y1="140" x2="200" y2="140" stroke="#f08a59" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+          <line x1="344" y1="140" x2="400" y2="140" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <line x1="560" y1="140" x2="608" y2="140" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <line x1="480" y1="108" x2="480" y2="68" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <line x1="480" y1="172" x2="480" y2="212" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+          <rect x="356" y="120" width="40" height="12" rx="2" fill="#2d3142"/><text x="376" y="129" class="al">WHO?</text>
+          <rect x="488" y="82" width="56" height="12" rx="2" fill="#2d3142"/><text x="516" y="91" class="al">ALLOWED?</text>
+          <rect x="488" y="186" width="40" height="12" rx="2" fill="#2d3142"/><text x="508" y="195" class="al">AUDIT</text>
+
+          <rect x="8" y="108" width="144" height="64" rx="6" fill="rgba(191,192,192,0.10)" stroke="#949eb2"/>
+          <text x="80" y="136" class="nt">Client</text><text x="80" y="152" class="ns">browser · CLI · kubectl</text>
+          <rect x="200" y="108" width="144" height="64" rx="6" fill="#393e53" stroke="#f5f5f5"/>
+          <text x="272" y="136" class="nt">Front door</text><text x="272" y="152" class="ns">ingress · gwagent</text>
+          <rect x="400" y="108" width="160" height="64" rx="6" fill="rgba(240,138,89,0.08)" stroke="#f08a59"/>
+          <text x="480" y="136" class="nt">Service proxy</text><text x="480" y="152" class="ns">one per Service</text>
+          <rect x="608" y="108" width="144" height="64" rx="6" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0"/>
+          <text x="680" y="136" class="nt">Upstream</text><text x="680" y="152" class="ns">app · DB · k8s API</text>
+          <rect x="400" y="16" width="160" height="52" rx="6" fill="#393e53" stroke="#f5f5f5"/>
+          <text x="480" y="38" class="nt">Policy engine</text><text x="480" y="54" class="ns">octovigil</text>
+          <rect x="400" y="212" width="160" height="52" rx="6" fill="#393e53" stroke="#f5f5f5"/>
+          <text x="480" y="234" class="nt">Audit log</text><text x="480" y="250" class="ns">→ OTel → Grafana</text>
+        </svg>
+      </div>
+      <div class="text">
+        <ul>
+          <li>An <b>identity-aware proxy</b>: users log in once, then reach named <b>Services</b>, never a network.</li>
+          <li>Each Service gets its own proxy. It checks the policy on <b>every request</b> and injects the upstream credential (an RDS IAM token, a k8s token), so users never hold it.</li>
+          <li>Browsers use HTTPS on 443. <code>octelium connect</code> opens a WireGuard tunnel on 53820/udp for private Services.</li>
+          <li>Users, Groups, Policies and Services are API resources, managed like Kubernetes objects with <code>octeliumctl</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 04 Agenda -->
+  <section><div class="slide">
+    <p class="eyebrow">How it's built</p>
+    <h2>Ten layers, from an empty VPC to the whole machine</h2>
+    <div class="layers">
+      <div><span>01</span>Network <em>· VPC, subnets, no NAT</em></div>
+      <div><span>02</span>The machine <em>· one EC2 node, locked down</em></div>
+      <div><span>03</span>Kubernetes <em>· k3s, hardened</em></div>
+      <div><span>04</span>The door <em>· Octelium</em></div>
+      <div><span>05</span>Identity and TLS <em>· Cognito, cert-manager</em></div>
+      <div><span>06</span>Data <em>· RDS in private subnets</em></div>
+      <div><span>07</span>Credentials without secrets <em>· IRSA, rotators</em></div>
+      <div><span>08</span>Gitops <em>· Argo CD, GitHub Actions</em></div>
+      <div><span>09</span>Observability <em>· OpenTelemetry → Grafana</em></div>
+      <div><span>10</span>Beyond AWS <em>· a VPS cluster through the same door</em></div>
+    </div>
+  </div></section>
+
+  <!-- 05 Step 1 -->
+  <section><div class="slide"><div class="split">
+    <div class="text">
+      <p class="eyebrow"><b>Layer 01</b> · Network</p>
+      <h2>A private network with one way out</h2>
+      <ul>
+        <li>A VPC <code>10.60.0.0/16</code> in Stockholm (eu-north-1).</li>
+        <li>One <b>public subnet</b> for the node, two <b>private subnets</b> in two AZs for the database (RDS requires two).</li>
+        <li>An internet gateway for the public subnet only. <b>No NAT</b>: the private subnets can't reach the internet at all.</li>
+      </ul>
+      <p class="built"><code>modules/network</code> · terragrunt unit <code>live/network</code> · local state in <code>.state/</code></p>
+    </div>
+    <div class="visual" data-stage="1"></div>
+  </div></div></section>
+
+  <!-- 06 Step 2 -->
+  <section><div class="slide"><div class="split">
+    <div class="text">
+      <p class="eyebrow"><b>Layer 02</b> · The machine</p>
+      <h2>One small machine, locked down</h2>
+      <ul>
+        <li>EC2 <b>t4g.medium</b> (ARM, 2 vCPU, 4 GB), Ubuntu 24.04, encrypted 30 GB disk, fixed Elastic IP.</li>
+        <li>Security group: <b>443/tcp and 53820/udp</b> from anywhere. SSH only from AWS EC2 Instance Connect.</li>
+        <li>The instance role can only do Session Manager. IMDSv2 with hop limit 1, so pods can't borrow the node's identity.</li>
+        <li>OS patches install themselves (unattended-upgrades).</li>
+      </ul>
+      <p class="built"><code>modules/octelium</code> · first-boot script <code>user_data.sh.tftpl</code></p>
+    </div>
+    <div class="visual" data-stage="2"></div>
+  </div></div></section>
+
+  <!-- 07 Step 3 -->
+  <section><div class="slide"><div class="split">
+    <div class="text">
+      <p class="eyebrow"><b>Layer 03</b> · Kubernetes</p>
+      <h2>Kubernetes on one node: k3s</h2>
+      <ul>
+        <li>k3s v1.37: API server, kubelet, containerd, CoreDNS in one binary.</li>
+        <li>Hardened: Secrets <b>encrypted at rest</b>, anonymous auth off, API port 6443 closed to the internet.</li>
+        <li><b>Pod Security</b> baseline by default, restricted where the app allows it.</li>
+        <li><b>LimitRanges</b> give every container a memory limit; k3s itself is capped at 600 MiB of heap. The node has 3.7 GiB.</li>
+      </ul>
+      <p class="built">drop-ins in <code>/etc/rancher/k3s/config.yaml.d/</code> · <code>gitops/network-policies</code> (PSA labels, LimitRanges)</p>
+    </div>
+    <div class="visual" data-stage="3"></div>
+  </div></div></section>
+
+  <!-- 08 Step 4 -->
+  <section><div class="slide"><div class="split">
+    <div class="text">
+      <p class="eyebrow"><b>Layer 04</b> · The door</p>
+      <h2>Octelium: the only way in</h2>
+      <ul>
+        <li>Octelium 0.54 runs on top of k3s and owns the two open ports.</li>
+        <li><b>443</b>: HTTPS and gRPC for browsers, the API and the CLI. <b>53820/udp</b>: WireGuard for <code>octelium connect</code>.</li>
+        <li>Every app becomes an <b>Octelium Service</b> with a name like <code>argocd.default</code>. No ports per app, no VPN subnet.</li>
+        <li>Default deny: no Service is open to every identity.</li>
+      </ul>
+      <p class="built"><code>install-cluster.sh --version 0.54.0</code>, a one-off POC bootstrap (production: Helm) · Services in <code>octelium-config/</code></p>
+    </div>
+    <div class="visual" data-stage="4"></div>
+  </div></div></section>
+
+  <!-- 09 Step 5 -->
+  <section><div class="slide"><div class="split">
+    <div class="text">
+      <p class="eyebrow"><b>Layer 05</b> · Identity and TLS</p>
+      <h2>Who are you, and is this really us?</h2>
+      <ul>
+        <li>Login goes to <b>Amazon Cognito</b>, which federates Google accounts. Octelium trusts Cognito as its OIDC identity provider.</li>
+        <li><code>octelium.kroplowa.pl</code> and <code>*.octelium.kroplowa.pl</code> point at the Elastic IP (Route53).</li>
+        <li><b>cert-manager</b> gets a Let's Encrypt wildcard certificate through DNS-01 and stores it in <code>octelium/cert-cluster</code>. Octelium reloads it on its own; it renews 30 days before expiry.</li>
+      </ul>
+      <p class="built"><code>octelium-config/identity.yaml</code> · <code>gitops/cert-manager</code> · Cognito clients in <code>modules/octelium</code></p>
+    </div>
+    <div class="visual" data-stage="5"></div>
+  </div></div></section>
+
+  <!-- 10 Step 6 -->
+  <section><div class="slide"><div class="split">
+    <div class="text">
+      <p class="eyebrow"><b>Layer 06</b> · Data</p>
+      <h2>The database never sees the internet</h2>
+      <ul>
+        <li><b>RDS PostgreSQL 17</b> (db.t4g.micro), encrypted, in the private subnets, not publicly accessible.</li>
+        <li>Its security group accepts 5432 <b>only from the Octelium node</b>.</li>
+        <li>TLS is forced, and Octelium verifies the server certificate (<code>VERIFY_FULL</code>) against the pinned RDS CA.</li>
+        <li>People connect to the Services <code>rds-aether</code> and <code>rds-iam</code>, both logged in upstream with 15-min IAM tokens, and never see a DB credential.</li>
+        <li>The master user is IAM-only too: an admin mints a 15-min token <b>on request</b> for <code>rds-master</code>, which only the <code>admins</code> group may use, after a TOTP step-up.</li>
+      </ul>
+      <p class="built"><code>modules/rds</code> · <code>octelium-config/rds-aether.yaml</code>, <code>rds-iam.yaml</code>, <code>rds-master.yaml</code> · <code>scripts/rds-master-token.py</code></p>
+    </div>
+    <div class="visual" data-stage="6"></div>
+  </div></div></section>
+
+  <!-- 11 Step 7 -->
+  <section><div class="slide"><div class="split">
+    <div class="text">
+      <p class="eyebrow"><b>Layer 07</b> · Credentials without secrets</p>
+      <h2>Pods prove who they are, AWS hands out minutes</h2>
+      <ul>
+        <li>k3s signs service-account tokens. The public keys sit in an <b>S3 bucket acting as an OIDC issuer</b>, so AWS STS trusts them (<b>IRSA</b>).</li>
+        <li>Narrow roles: cert-manager (DNS TXT records), the Grafana token reader (one secret), and one per RDS rotator (<code>rds-db:connect</code> as its own DB user only).</li>
+        <li><b>External Secrets</b> copies the Grafana token from Secrets Manager every hour.</li>
+        <li>Four CronJobs keep Octelium's upstream credentials short-lived, one secret each: two 15-min RDS tokens and two 3-hour k3s API tokens, one read-only, one admin. All in one restricted namespace, on our own image with <code>octeliumctl</code> baked in.</li>
+      </ul>
+      <p class="built"><code>modules/octelium</code>, <code>modules/rds</code> (roles) · <code>gitops/external-secrets</code>, <code>rds-iam-token-rotator</code> (all four, one <code>rds-token-rotator</code> or <code>k3s-token-rotator</code> alias per secret) · <code>octelium-rotator</code> (image)</p>
+    </div>
+    <div class="visual" data-stage="7"></div>
+  </div></div></section>
+
+  <!-- 12 Step 8 -->
+  <section><div class="slide"><div class="split">
+    <div class="text">
+      <p class="eyebrow"><b>Layer 08</b> · Gitops</p>
+      <h2>Git drives the cluster</h2>
+      <ul>
+        <li><b>Argo CD</b> watches the private <code>octelium-gitops</code> repo with a read-only deploy key: one Application per Helm chart (App of Apps).</li>
+        <li>Octelium <b>Users, Groups and Policies</b> live in the same repo. GitHub Actions applies them on push to main, logged in with GitHub's OIDC token, no stored secret.</li>
+        <li><b>NetworkPolicies</b> for every namespace ship the same way.</li>
+        <li>Argo CD itself sits behind Octelium and logs in through Cognito.</li>
+      </ul>
+      <p class="built"><code>gitops/</code> · <code>.github/workflows/octelium.yaml</code> · <code>gitops/octelium/</code></p>
+    </div>
+    <div class="visual" data-stage="8"></div>
+  </div></div></section>
+
+  <!-- 13 Step 9 -->
+  <section><div class="slide"><div class="split">
+    <div class="text">
+      <p class="eyebrow"><b>Layer 09</b> · Observability</p>
+      <h2>Seeing who did what</h2>
+      <ul>
+        <li>An <b>OpenTelemetry collector</b> in the cluster receives Octelium's audit logs over OTLP.</li>
+        <li>It also scrapes <b>node-exporter</b> (host) and cert-manager metrics and tails the rotator and cert-manager logs.</li>
+        <li>Everything goes to <b>Grafana Cloud</b> over HTTPS. Histograms and labels are trimmed to keep cardinality low.</li>
+        <li>The Grafana token is the one External Secrets syncs in layer 07.</li>
+      </ul>
+      <p class="built"><code>gitops/octelium-collector</code> · <code>gitops/node-exporter</code></p>
+    </div>
+    <div class="visual" data-stage="9"></div>
+  </div></div></section>
+
+  <!-- 14 Step 10 -->
+  <section><div class="slide"><div class="split">
+    <div class="text">
+      <p class="eyebrow"><b>Layer 10</b> · Beyond AWS</p>
+      <h2>Same door, other clusters</h2>
+      <ul>
+        <li>A Kubernetes cluster on a <b>VPS</b> sits behind the same door: Octelium holds its client certificate and proxies <code>kubectl</code> to its API.</li>
+        <li>The local k3s API is published the same way, with the 3-hour tokens from layer 07: <code>k3s-octelium</code> is read-only (no Secrets, no exec), <code>k3s-admin</code> is cluster-admin. Both are for the <code>admins</code> group; <code>k3s-admin</code> also needs a TOTP step-up.</li>
+        <li>People run <code>kubectl</code> through Octelium and never hold a kubeconfig credential.</li>
+      </ul>
+      <p class="built"><code>octelium-config/vps-k8s.yaml</code> · <code>k3s-octelium.yaml</code>, <code>k3s-admin.yaml</code></p>
+    </div>
+    <div class="visual" data-stage="10"></div>
+  </div></div></section>
+
+  <!-- 15 Complete, physical -->
+  <section><div class="slide"><div class="split">
+    <div class="text">
+      <p class="eyebrow">The complete machine</p>
+      <h2>Everything on one page</h2>
+      <ul>
+        <li>One node, one VPC, one database, three narrow IAM roles.</li>
+        <li>Two open ports. Everything else is reached through Octelium, by identity.</li>
+        <li>All of it fits in ~2.5 GiB of the node's 3.7 GiB of memory.</li>
+      </ul>
+      <p class="built">terragrunt: <code>live/network</code> → <code>live/octelium</code> → <code>live/rds</code> · then Argo CD and <code>octelium-config/</code></p>
+    </div>
+    <div class="visual" data-stage="99"></div>
+  </div></div></section>
+
+  <!-- 16 Architecture, logical -->
+  <section><div class="slide">
+    <p class="eyebrow">The complete machine · logical view</p>
+    <h2>Every connection goes through Octelium</h2>
+    <div class="full"><svg viewBox="0 0 1000 624" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
+      <title id="architecture-title">Octelium demo architecture</title>
+      <desc id="architecture-desc">Users and CI reach the Octelium gateway on the k3s EC2 node over 443 and 53820/udp. Octelium authenticates them against Cognito and proxies to Argo CD and the k3s API in the cluster, to an external VPS Kubernetes API with a client certificate, and to RDS Postgres in the private subnets over TLS. Octelium sends audit logs to the in-cluster OpenTelemetry collector, which exports to Grafana Cloud.</desc>
+
+      <!-- Zones -->
+      <rect x="208" y="72" width="440" height="472" rx="8" fill="rgba(245,245,245,0.02)" stroke="rgba(245,245,245,0.10)" stroke-width="0.8" stroke-dasharray="4,3"/>
+      <rect x="324" y="66" width="208" height="12" rx="2" fill="#2d3142"/>
+      <text x="428" y="75" class="zl">EC2 · K3S · PUBLIC SUBNET 10.60.0.0/24</text>
+
+      <rect x="752" y="452" width="200" height="92" rx="8" fill="rgba(245,245,245,0.02)" stroke="rgba(245,245,245,0.10)" stroke-width="0.8" stroke-dasharray="4,3"/>
+      <rect x="786" y="446" width="132" height="12" rx="2" fill="#2d3142"/>
+      <text x="852" y="455" class="zl">PRIVATE SUBNETS · NO NAT</text>
+
+      <!-- Arrows -->
+      <line x1="136" y1="312" x2="232" y2="312" stroke="#f08a59" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <line x1="392" y1="124" x2="768" y2="124" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="392" y1="196" x2="480" y2="196" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="392" y1="268" x2="480" y2="268" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="392" y1="340" x2="480" y2="340" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+      <line x1="632" y1="340" x2="768" y2="340" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+      <line x1="392" y1="412" x2="768" y2="412" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="392" y1="500" x2="768" y2="500" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+      <!-- Arrow labels -->
+      <rect x="148" y="292" width="72" height="12" rx="2" fill="#2d3142"/>
+      <text x="184" y="301" class="al acc">443 · 53820</text>
+      <rect x="412" y="104" width="40" height="12" rx="2" fill="#2d3142"/>
+      <text x="432" y="113" class="al">OIDC</text>
+      <rect x="412" y="176" width="40" height="12" rx="2" fill="#2d3142"/>
+      <text x="432" y="185" class="al">HTTP</text>
+      <rect x="400" y="248" width="72" height="12" rx="2" fill="#2d3142"/>
+      <text x="436" y="257" class="al">6443 · TOKEN</text>
+      <rect x="400" y="320" width="72" height="12" rx="2" fill="#2d3142"/>
+      <text x="436" y="329" class="al">OTLP · AUDIT</text>
+      <rect x="664" y="320" width="72" height="12" rx="2" fill="#2d3142"/>
+      <text x="700" y="329" class="al">OTLP · HTTPS</text>
+      <rect x="400" y="392" width="104" height="12" rx="2" fill="#2d3142"/>
+      <text x="452" y="401" class="al">6443 · CLIENT CERT</text>
+      <rect x="400" y="480" width="92" height="12" rx="2" fill="#2d3142"/>
+      <text x="446" y="489" class="al">5432 · TLS · IAM</text>
+
+      <!-- Node: Users -->
+      <rect x="24" y="284" width="112" height="56" rx="6" fill="#2d3142"/>
+      <rect x="24" y="284" width="112" height="56" rx="6" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+      <rect x="32" y="292" width="28" height="12" rx="2" fill="transparent" stroke="rgba(142,140,131,0.40)" stroke-width="0.8"/>
+      <text x="46" y="301" class="tag" fill="#949eb2">EXT</text>
+      <text x="80" y="316" class="nt">Users · CI</text>
+      <text x="80" y="330" class="ns">octelium client</text>
+
+      <!-- Node: Octelium (focal hub) -->
+      <rect x="232" y="96" width="160" height="432" rx="6" fill="#2d3142"/>
+      <rect x="232" y="96" width="160" height="432" rx="6" fill="rgba(240,138,89,0.08)" stroke="#f08a59" stroke-width="1"/>
+      <rect x="240" y="104" width="24" height="12" rx="2" fill="transparent" stroke="rgba(240,138,89,0.50)" stroke-width="0.8"/>
+      <text x="252" y="113" class="tag" fill="#f08a59">ZT</text>
+      <text x="312" y="296" class="nt">Octelium 0.54</text>
+      <text x="312" y="312" class="ns">zero-trust gateway</text>
+      <text x="312" y="328" class="ns">authn · policy · audit</text>
+      <text x="312" y="344" class="ns">octelium.kroplowa.pl</text>
+
+      <!-- Node: Cognito -->
+      <rect x="768" y="96" width="168" height="56" rx="6" fill="#2d3142"/>
+      <rect x="768" y="96" width="168" height="56" rx="6" fill="rgba(245,245,245,0.03)" stroke="rgba(245,245,245,0.30)" stroke-width="1"/>
+      <rect x="776" y="104" width="28" height="12" rx="2" fill="transparent" stroke="rgba(245,245,245,0.22)" stroke-width="0.8"/>
+      <text x="790" y="113" class="tag" fill="#949eb2">IDP</text>
+      <text x="852" y="128" class="nt">Cognito</text>
+      <text x="852" y="142" class="ns">Google federation</text>
+
+      <!-- Node: Argo CD -->
+      <rect x="480" y="168" width="152" height="56" rx="6" fill="#2d3142"/>
+      <rect x="480" y="168" width="152" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <rect x="488" y="176" width="28" height="12" rx="2" fill="transparent" stroke="rgba(245,245,245,0.40)" stroke-width="0.8"/>
+      <text x="502" y="185" class="tag" fill="#f5f5f5">K8S</text>
+      <text x="556" y="200" class="nt">Argo CD</text>
+      <text x="556" y="214" class="ns">argocd.local.*</text>
+
+      <!-- Node: k3s API -->
+      <rect x="480" y="240" width="152" height="56" rx="6" fill="#2d3142"/>
+      <rect x="480" y="240" width="152" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <rect x="488" y="248" width="28" height="12" rx="2" fill="transparent" stroke="rgba(245,245,245,0.40)" stroke-width="0.8"/>
+      <text x="502" y="257" class="tag" fill="#f5f5f5">K8S</text>
+      <text x="556" y="272" class="nt">k3s API</text>
+      <text x="556" y="286" class="ns">kubernetes.default.svc</text>
+
+      <!-- Node: OTel collector -->
+      <rect x="480" y="312" width="152" height="56" rx="6" fill="#2d3142"/>
+      <rect x="480" y="312" width="152" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <rect x="488" y="320" width="32" height="12" rx="2" fill="transparent" stroke="rgba(245,245,245,0.40)" stroke-width="0.8"/>
+      <text x="504" y="329" class="tag" fill="#f5f5f5">OTEL</text>
+      <text x="556" y="344" class="nt">OTel collector</text>
+      <text x="556" y="358" class="ns">octelium ns · :8080</text>
+
+      <!-- Node: Grafana Cloud -->
+      <rect x="768" y="312" width="168" height="56" rx="6" fill="#2d3142"/>
+      <rect x="768" y="312" width="168" height="56" rx="6" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+      <rect x="776" y="320" width="28" height="12" rx="2" fill="transparent" stroke="rgba(142,140,131,0.40)" stroke-width="0.8"/>
+      <text x="790" y="329" class="tag" fill="#949eb2">EXT</text>
+      <text x="852" y="344" class="nt">Grafana Cloud</text>
+      <text x="852" y="358" class="ns">OTLP gateway</text>
+
+      <!-- Node: VPS k8s -->
+      <rect x="768" y="384" width="168" height="56" rx="6" fill="#2d3142"/>
+      <rect x="768" y="384" width="168" height="56" rx="6" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+      <rect x="776" y="392" width="28" height="12" rx="2" fill="transparent" stroke="rgba(142,140,131,0.40)" stroke-width="0.8"/>
+      <text x="790" y="401" class="tag" fill="#949eb2">EXT</text>
+      <text x="852" y="416" class="nt">VPS k8s</text>
+      <text x="852" y="430" class="ns">kube API :6443</text>
+
+      <!-- Node: RDS -->
+      <rect x="768" y="472" width="168" height="56" rx="6" fill="#2d3142"/>
+      <rect x="768" y="472" width="168" height="56" rx="6" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0" stroke-width="1"/>
+      <rect x="776" y="480" width="24" height="12" rx="2" fill="transparent" stroke="rgba(191,192,192,0.50)" stroke-width="0.8"/>
+      <text x="788" y="489" class="tag" fill="#bfc0c0">DB</text>
+      <text x="852" y="504" class="nt">RDS Postgres 17</text>
+      <text x="852" y="518" class="ns">db.t4g.micro · IAM</text>
+
+      <!-- Legend strip -->
+      <line x1="40" y1="568" x2="960" y2="568" stroke="rgba(245,245,245,0.10)" stroke-width="0.8"/>
+      <text x="40" y="584" class="lgh">LEGEND</text>
+      <rect x="40" y="596" width="14" height="10" rx="2" fill="rgba(240,138,89,0.08)" stroke="#f08a59" stroke-width="1"/>
+      <text x="60" y="604" class="lg">Focal · gateway</text>
+      <rect x="150" y="596" width="14" height="10" rx="2" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <text x="170" y="604" class="lg">In-cluster</text>
+      <rect x="240" y="596" width="14" height="10" rx="2" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0" stroke-width="1"/>
+      <text x="260" y="604" class="lg">Store</text>
+      <rect x="308" y="596" width="14" height="10" rx="2" fill="rgba(245,245,245,0.03)" stroke="rgba(245,245,245,0.30)" stroke-width="1"/>
+      <text x="328" y="604" class="lg">AWS managed</text>
+      <rect x="404" y="596" width="14" height="10" rx="2" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+      <text x="424" y="604" class="lg">External</text>
+      <line x1="488" y1="601" x2="516" y2="601" stroke="#f08a59" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="524" y="604" class="lg">Client traffic</text>
+      <line x1="612" y1="601" x2="640" y2="601" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="648" y="604" class="lg">Proxied connection</text>
+      <line x1="756" y1="601" x2="784" y2="601" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+      <text x="792" y="604" class="lg">Telemetry</text>
+    </svg></div>
+  </div></section>
+
+  <!-- 17 Network -->
+  <section><div class="slide">
+    <p class="eyebrow">Network · trust boundaries</p>
+    <h2>What is open, and what stops at the door</h2>
+    <div class="full"><svg viewBox="0 0 1000 544" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="network-title network-desc">
+      <title id="network-title">Network and trust boundaries</title>
+      <desc id="network-desc">The EC2 node security group admits only 443/tcp and 53820/udp from anywhere, plus port 22 from the EC2 Instance Connect range. Clients enter through the Octelium gateway, which reaches workload namespaces through NetworkPolicies, the k3s API on 6443 with a token, RDS in the private subnets on 5432 with full TLS verification, and Grafana Cloud with audit telemetry. Direct internet access to 6443, 10250 or port 22 from any IP stops at the security group. Admins reach the node only through the AWS console with SSM or EC2 Instance Connect.</desc>
+
+      <!-- Zones -->
+      <rect x="264" y="64" width="464" height="400" rx="8" fill="rgba(245,245,245,0.02)" stroke="rgba(245,245,245,0.30)" stroke-width="1" stroke-dasharray="4,3"/>
+      <rect x="352" y="58" width="288" height="12" rx="2" fill="#2d3142"/>
+      <text x="496" y="67" class="zl">EC2 NODE SG · IN: 443/TCP · 53820/UDP · 22 FROM EIC</text>
+
+      <rect x="760" y="156" width="208" height="96" rx="8" fill="rgba(245,245,245,0.02)" stroke="rgba(245,245,245,0.10)" stroke-width="0.8" stroke-dasharray="4,3"/>
+      <rect x="818" y="150" width="92" height="12" rx="2" fill="#2d3142"/>
+      <text x="864" y="159" class="zl">PRIVATE SUBNETS</text>
+
+      <!-- Allowed paths -->
+      <line x1="160" y1="124" x2="304" y2="124" stroke="#f08a59" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <line x1="464" y1="124" x2="552" y2="124" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="464" y1="208" x2="776" y2="208" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="464" y1="300" x2="776" y2="300" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+      <line x1="384" y1="328" x2="384" y2="368" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="160" y1="396" x2="304" y2="396" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+      <!-- Forbidden paths: stop at the SG boundary -->
+      <line x1="160" y1="248" x2="257" y2="248" stroke="#bfc0c0" stroke-width="1.2"/>
+      <line x1="259" y1="243" x2="269" y2="253" stroke="#f5f5f5" stroke-width="1.6"/>
+      <line x1="259" y1="253" x2="269" y2="243" stroke="#f5f5f5" stroke-width="1.6"/>
+      <line x1="160" y1="272" x2="257" y2="272" stroke="#bfc0c0" stroke-width="1.2"/>
+      <line x1="259" y1="267" x2="269" y2="277" stroke="#f5f5f5" stroke-width="1.6"/>
+      <line x1="259" y1="277" x2="269" y2="267" stroke="#f5f5f5" stroke-width="1.6"/>
+
+      <!-- Arrow labels -->
+      <rect x="170" y="104" width="84" height="12" rx="2" fill="#2d3142"/>
+      <text x="212" y="113" class="al acc">443 · 53820/UDP</text>
+      <rect x="484" y="104" width="48" height="12" rx="2" fill="#2d3142"/>
+      <text x="508" y="113" class="al">NETPOL</text>
+      <rect x="580" y="188" width="104" height="12" rx="2" fill="#2d3142"/>
+      <text x="632" y="197" class="al">5432 · VERIFY_FULL</text>
+      <rect x="596" y="280" width="72" height="12" rx="2" fill="#2d3142"/>
+      <text x="632" y="289" class="al">OTLP · AUDIT</text>
+      <rect x="392" y="342" width="72" height="12" rx="2" fill="#2d3142"/>
+      <text x="428" y="351" class="al">6443 · TOKEN</text>
+      <rect x="176" y="376" width="76" height="12" rx="2" fill="#2d3142"/>
+      <text x="214" y="385" class="al">SSM · EIC :22</text>
+      <rect x="176" y="228" width="68" height="12" rx="2" fill="#2d3142"/>
+      <text x="210" y="237" class="al">6443 · 10250</text>
+      <rect x="178" y="280" width="64" height="12" rx="2" fill="#2d3142"/>
+      <text x="210" y="289" class="al">22 · ANY IP</text>
+
+      <!-- Node: Client -->
+      <rect x="24" y="96" width="136" height="56" rx="6" fill="#2d3142"/>
+      <rect x="24" y="96" width="136" height="56" rx="6" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+      <rect x="32" y="104" width="28" height="12" rx="2" fill="transparent" stroke="rgba(142,140,131,0.40)" stroke-width="0.8"/>
+      <text x="46" y="113" class="tag" fill="#949eb2">EXT</text>
+      <text x="92" y="128" class="nt">Octelium client</text>
+      <text x="92" y="142" class="ns">users · CI</text>
+
+      <!-- Node: Internet -->
+      <rect x="24" y="232" width="136" height="56" rx="6" fill="#2d3142"/>
+      <rect x="24" y="232" width="136" height="56" rx="6" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+      <rect x="32" y="240" width="28" height="12" rx="2" fill="transparent" stroke="rgba(142,140,131,0.40)" stroke-width="0.8"/>
+      <text x="46" y="249" class="tag" fill="#949eb2">EXT</text>
+      <text x="92" y="264" class="nt">Internet</text>
+      <text x="92" y="278" class="ns">any source IP</text>
+
+      <!-- Node: AWS console -->
+      <rect x="24" y="368" width="136" height="56" rx="6" fill="#2d3142"/>
+      <rect x="24" y="368" width="136" height="56" rx="6" fill="rgba(245,245,245,0.03)" stroke="rgba(245,245,245,0.30)" stroke-width="1"/>
+      <rect x="32" y="376" width="28" height="12" rx="2" fill="transparent" stroke="rgba(245,245,245,0.22)" stroke-width="0.8"/>
+      <text x="46" y="385" class="tag" fill="#949eb2">AWS</text>
+      <text x="92" y="400" class="nt">AWS console</text>
+      <text x="92" y="414" class="ns">IAM-gated admin</text>
+
+      <!-- Node: Octelium gate (focal) -->
+      <rect x="304" y="96" width="160" height="232" rx="6" fill="#2d3142"/>
+      <rect x="304" y="96" width="160" height="232" rx="6" fill="rgba(240,138,89,0.08)" stroke="#f08a59" stroke-width="1"/>
+      <rect x="312" y="104" width="32" height="12" rx="2" fill="transparent" stroke="rgba(240,138,89,0.50)" stroke-width="0.8"/>
+      <text x="328" y="113" class="tag" fill="#f08a59">GATE</text>
+      <text x="384" y="200" class="nt">Octelium</text>
+      <text x="384" y="216" class="ns">only public entry</text>
+      <text x="384" y="232" class="ns">authn · policy · audit</text>
+
+      <!-- Node: Workload namespaces -->
+      <rect x="552" y="96" width="152" height="56" rx="6" fill="#2d3142"/>
+      <rect x="552" y="96" width="152" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <rect x="560" y="104" width="24" height="12" rx="2" fill="transparent" stroke="rgba(245,245,245,0.40)" stroke-width="0.8"/>
+      <text x="572" y="113" class="tag" fill="#f5f5f5">NS</text>
+      <text x="628" y="128" class="nt">Workloads</text>
+      <text x="628" y="142" class="ns">ingress from octelium</text>
+
+      <!-- Node: k3s host -->
+      <rect x="304" y="368" width="160" height="56" rx="6" fill="#2d3142"/>
+      <rect x="304" y="368" width="160" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <rect x="312" y="376" width="32" height="12" rx="2" fill="transparent" stroke="rgba(245,245,245,0.40)" stroke-width="0.8"/>
+      <text x="328" y="385" class="tag" fill="#f5f5f5">HOST</text>
+      <text x="384" y="400" class="nt">k3s node</text>
+      <text x="384" y="414" class="ns">6443 · 10250 · 9100</text>
+
+      <!-- Node: RDS -->
+      <rect x="776" y="180" width="176" height="56" rx="6" fill="#2d3142"/>
+      <rect x="776" y="180" width="176" height="56" rx="6" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0" stroke-width="1"/>
+      <rect x="784" y="188" width="24" height="12" rx="2" fill="transparent" stroke="rgba(191,192,192,0.50)" stroke-width="0.8"/>
+      <text x="796" y="197" class="tag" fill="#bfc0c0">DB</text>
+      <text x="864" y="212" class="nt">RDS Postgres</text>
+      <text x="864" y="226" class="ns">SG: octelium SG only</text>
+
+      <!-- Node: Grafana Cloud -->
+      <rect x="776" y="272" width="176" height="56" rx="6" fill="#2d3142"/>
+      <rect x="776" y="272" width="176" height="56" rx="6" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+      <rect x="784" y="280" width="28" height="12" rx="2" fill="transparent" stroke="rgba(142,140,131,0.40)" stroke-width="0.8"/>
+      <text x="798" y="289" class="tag" fill="#949eb2">EXT</text>
+      <text x="864" y="304" class="nt">Grafana Cloud</text>
+      <text x="864" y="318" class="ns">egress · HTTPS</text>
+
+      <!-- In-cluster controls -->
+      <text x="552" y="372" class="note">NAMESPACE CONTROLS</text>
+      <text x="552" y="388" class="note">· NetworkPolicy namespace-isolation</text>
+      <text x="552" y="402" class="note">· PSA restricted / baseline</text>
+      <text x="552" y="416" class="note">· LimitRange per namespace</text>
+      <text x="552" y="430" class="note">· egress unrestricted</text>
+
+      <!-- Legend strip -->
+      <line x1="40" y1="488" x2="960" y2="488" stroke="rgba(245,245,245,0.10)" stroke-width="0.8"/>
+      <text x="40" y="504" class="lgh">LEGEND</text>
+      <rect x="40" y="516" width="14" height="10" rx="2" fill="rgba(240,138,89,0.08)" stroke="#f08a59" stroke-width="1"/>
+      <text x="60" y="524" class="lg">Focal · gate</text>
+      <rect x="140" y="516" width="14" height="10" rx="2" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <text x="160" y="524" class="lg">In-cluster</text>
+      <rect x="230" y="516" width="14" height="10" rx="2" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0" stroke-width="1"/>
+      <text x="250" y="524" class="lg">Store</text>
+      <rect x="298" y="516" width="14" height="10" rx="2" fill="rgba(245,245,245,0.03)" stroke="rgba(245,245,245,0.30)" stroke-width="1"/>
+      <text x="318" y="524" class="lg">AWS managed</text>
+      <rect x="394" y="516" width="14" height="10" rx="2" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+      <text x="414" y="524" class="lg">External</text>
+      <line x1="480" y1="521" x2="508" y2="521" stroke="#f08a59" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="516" y="524" class="lg">Client entry</text>
+      <line x1="592" y1="521" x2="620" y2="521" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="628" y="524" class="lg">Allowed path</text>
+      <line x1="704" y1="521" x2="732" y2="521" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+      <text x="740" y="524" class="lg">Admin / telemetry</text>
+      <line x1="842" y1="516" x2="852" y2="526" stroke="#f5f5f5" stroke-width="1.6"/>
+      <line x1="842" y1="526" x2="852" y2="516" stroke="#f5f5f5" stroke-width="1.6"/>
+      <text x="860" y="524" class="lg">Blocked at SG</text>
+    </svg></div>
+  </div></section>
+
+  <!-- 18 Secrets -->
+  <section><div class="slide">
+    <p class="eyebrow">Secrets</p>
+    <h2>Every secret and who keeps it fresh</h2>
+    <div class="full"><svg viewBox="0 0 1000 536" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="secrets-title secrets-desc">
+      <title id="secrets-title">Secrets flows</title>
+      <desc id="secrets-desc">Pods get AWS credentials from STS through IRSA, using service account tokens from the cluster's public S3 OIDC issuer. External Secrets Operator reads grafana-otlp-auth from Secrets Manager into the Kubernetes Secret octelium/grafana-otlp every hour. cert-manager solves DNS-01 in Route53 and writes octelium/cert-cluster. Two RDS token rotator CronJobs, each with its own IAM role, write 15-minute RDS IAM tokens into the Octelium Secrets rds-iam-token and aether-rds-token every 10 minutes, one secret each. Two k3s token rotator CronJobs write 3-hour service account tokens every hour, one secret each: a read-only one into the Octelium Secret k3s-octelium-token and a cluster-admin one into k3s-admin-token. The remaining secrets are set by hand from the laptop.</desc>
+
+      <!-- Zones -->
+      <rect x="24" y="72" width="208" height="256" rx="8" fill="rgba(245,245,245,0.02)" stroke="rgba(245,245,245,0.10)" stroke-width="0.8" stroke-dasharray="4,3"/>
+      <rect x="80" y="66" width="96" height="12" rx="2" fill="#2d3142"/>
+      <text x="128" y="75" class="zl">AWS · EU-NORTH-1</text>
+
+      <rect x="312" y="72" width="592" height="344" rx="8" fill="rgba(245,245,245,0.02)" stroke="rgba(245,245,245,0.10)" stroke-width="0.8" stroke-dasharray="4,3"/>
+      <rect x="500" y="66" width="216" height="12" rx="2" fill="#2d3142"/>
+      <text x="608" y="75" class="zl">K3S CLUSTER · SECRETS ENCRYPTED AT REST</text>
+
+      <!-- Arrows: IRSA credentials (link) -->
+      <path d="M 216,188 H 264 Q 272,188 272,180 V 144 Q 272,136 280,136 H 336" fill="none" stroke="#739fdf" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <line x1="216" y1="212" x2="336" y2="212" stroke="#739fdf" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <line x1="216" y1="284" x2="336" y2="284" stroke="#739fdf" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- Arrows: secret reads and writes -->
+      <line x1="216" y1="112" x2="336" y2="112" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="520" y1="124" x2="680" y2="124" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="520" y1="204" x2="680" y2="204" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="520" y1="284" x2="680" y2="284" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="520" y1="364" x2="680" y2="364" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+      <!-- Arrow labels -->
+      <rect x="236" y="92" width="80" height="12" rx="2" fill="#2d3142"/>
+      <text x="276" y="101" class="al">GetSecretValue</text>
+      <rect x="568" y="104" width="68" height="12" rx="2" fill="#2d3142"/>
+      <text x="602" y="113" class="al">grafana-otlp</text>
+      <rect x="568" y="184" width="68" height="12" rx="2" fill="#2d3142"/>
+      <text x="602" y="193" class="al">cert-cluster</text>
+      <rect x="560" y="264" width="84" height="12" rx="2" fill="#2d3142"/>
+      <text x="602" y="273" class="al">RDS IAM tokens</text>
+      <rect x="560" y="344" width="84" height="12" rx="2" fill="#2d3142"/>
+      <text x="602" y="353" class="al">k3s API tokens</text>
+
+      <!-- Node: Secrets Manager -->
+      <rect x="40" y="96" width="176" height="56" rx="6" fill="#2d3142"/>
+      <rect x="40" y="96" width="176" height="56" rx="6" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0" stroke-width="1"/>
+      <rect x="48" y="104" width="24" height="12" rx="2" fill="transparent" stroke="rgba(191,192,192,0.50)" stroke-width="0.8"/>
+      <text x="60" y="113" class="tag" fill="#bfc0c0">SM</text>
+      <text x="128" y="128" class="nt">Secrets Manager</text>
+      <text x="128" y="142" class="ns">grafana-otlp-auth</text>
+
+      <!-- Node: STS / IRSA (focal) -->
+      <rect x="40" y="176" width="176" height="136" rx="6" fill="#2d3142"/>
+      <rect x="40" y="176" width="176" height="136" rx="6" fill="rgba(240,138,89,0.08)" stroke="#f08a59" stroke-width="1"/>
+      <rect x="48" y="184" width="32" height="12" rx="2" fill="transparent" stroke="rgba(240,138,89,0.50)" stroke-width="0.8"/>
+      <text x="64" y="193" class="tag" fill="#f08a59">IRSA</text>
+      <text x="128" y="236" class="nt">STS · IRSA</text>
+      <text x="128" y="252" class="ns">S3 OIDC issuer</text>
+      <text x="128" y="268" class="ns">web-identity creds</text>
+
+      <!-- Node: External Secrets -->
+      <rect x="336" y="96" width="184" height="56" rx="6" fill="#2d3142"/>
+      <rect x="336" y="96" width="184" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <rect x="344" y="104" width="28" height="12" rx="2" fill="transparent" stroke="rgba(245,245,245,0.40)" stroke-width="0.8"/>
+      <text x="358" y="113" class="tag" fill="#f5f5f5">ESO</text>
+      <text x="428" y="128" class="nt">External Secrets</text>
+      <text x="428" y="142" class="ns">hourly refresh</text>
+
+      <!-- Node: cert-manager -->
+      <rect x="336" y="176" width="184" height="56" rx="6" fill="#2d3142"/>
+      <rect x="336" y="176" width="184" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <rect x="344" y="184" width="24" height="12" rx="2" fill="transparent" stroke="rgba(245,245,245,0.40)" stroke-width="0.8"/>
+      <text x="356" y="193" class="tag" fill="#f5f5f5">CM</text>
+      <text x="428" y="208" class="nt">cert-manager</text>
+      <text x="428" y="222" class="ns">DNS-01 · Route53</text>
+
+      <!-- Node: RDS token rotators -->
+      <rect x="336" y="256" width="184" height="56" rx="6" fill="#2d3142"/>
+      <rect x="336" y="256" width="184" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <rect x="344" y="264" width="32" height="12" rx="2" fill="transparent" stroke="rgba(245,245,245,0.40)" stroke-width="0.8"/>
+      <text x="360" y="273" class="tag" fill="#f5f5f5">CRON</text>
+      <text x="428" y="288" class="nt">2 × rds-token-rotator</text>
+      <text x="428" y="302" class="ns">*/10 · own role · one secret</text>
+
+      <!-- Node: k3s token rotators -->
+      <rect x="336" y="336" width="184" height="56" rx="6" fill="#2d3142"/>
+      <rect x="336" y="336" width="184" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <rect x="344" y="344" width="32" height="12" rx="2" fill="transparent" stroke="rgba(245,245,245,0.40)" stroke-width="0.8"/>
+      <text x="360" y="353" class="tag" fill="#f5f5f5">CRON</text>
+      <text x="428" y="368" class="nt">2 × k3s-token-rotator</text>
+      <text x="428" y="382" class="ns">hourly · read-only / admin</text>
+
+      <!-- Node: Kubernetes Secrets -->
+      <rect x="680" y="96" width="200" height="136" rx="6" fill="#2d3142"/>
+      <rect x="680" y="96" width="200" height="136" rx="6" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0" stroke-width="1"/>
+      <rect x="688" y="104" width="28" height="12" rx="2" fill="transparent" stroke="rgba(191,192,192,0.50)" stroke-width="0.8"/>
+      <text x="702" y="113" class="tag" fill="#bfc0c0">K8S</text>
+      <text x="780" y="152" class="nt">Kubernetes Secrets</text>
+      <text x="780" y="168" class="ns">octelium/grafana-otlp</text>
+      <text x="780" y="184" class="ns">octelium/cert-cluster</text>
+
+      <!-- Node: Octelium Secrets -->
+      <rect x="680" y="256" width="200" height="136" rx="6" fill="#2d3142"/>
+      <rect x="680" y="256" width="200" height="136" rx="6" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0" stroke-width="1"/>
+      <rect x="688" y="264" width="28" height="12" rx="2" fill="transparent" stroke="rgba(191,192,192,0.50)" stroke-width="0.8"/>
+      <text x="702" y="273" class="tag" fill="#bfc0c0">OCT</text>
+      <text x="780" y="296" class="nt">Octelium Secrets</text>
+      <text x="780" y="312" class="ns">rds-iam-token</text>
+      <text x="780" y="328" class="ns">aether-rds-token</text>
+      <text x="780" y="344" class="ns">k3s-octelium-token</text>
+      <text x="780" y="360" class="ns">k3s-admin-token</text>
+
+      <!-- Footnote: hand-set secrets -->
+      <text x="40" y="440" class="note">SET BY HAND, PIPED FROM THE LAPTOP · k8s: argocd/repo-octelium-gitops (read-only deploy key) · argocd/argocd-oidc-cognito</text>
+      <text x="40" y="454" class="note">Octelium: cognito-client-secret · vps-k8s-client-cert · rds-master-token (placeholder, real token on request) · rotators log in to Octelium with projected SA tokens (no secret)</text>
+
+      <!-- Legend strip -->
+      <line x1="40" y1="480" x2="960" y2="480" stroke="rgba(245,245,245,0.10)" stroke-width="0.8"/>
+      <text x="40" y="496" class="lgh">LEGEND</text>
+      <rect x="40" y="508" width="14" height="10" rx="2" fill="rgba(240,138,89,0.08)" stroke="#f08a59" stroke-width="1"/>
+      <text x="60" y="516" class="lg">Focal · IRSA</text>
+      <rect x="136" y="508" width="14" height="10" rx="2" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <text x="156" y="516" class="lg">Controller / CronJob</text>
+      <rect x="268" y="508" width="14" height="10" rx="2" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0" stroke-width="1"/>
+      <text x="288" y="516" class="lg">Secret store</text>
+      <line x1="368" y1="513" x2="396" y2="513" stroke="#739fdf" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <text x="404" y="516" class="lg">Short-lived AWS credentials</text>
+      <line x1="540" y1="513" x2="568" y2="513" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="576" y="516" class="lg">Secret read / write</text>
+    </svg></div>
+  </div></section>
+
+  <!-- 19 Gitops -->
+  <section><div class="slide">
+    <p class="eyebrow">Gitops</p>
+    <h2>How a change ships</h2>
+    <div class="full"><svg viewBox="0 0 1000 624" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="gitops-title gitops-desc">
+      <title id="gitops-title">Gitops flow</title>
+      <desc id="gitops-desc">The laptop pushes to the private octelium-gitops repository. Argo CD in the k3s cluster pulls it over SSH with a read-only deploy key and syncs eight Helm charts through an App of Apps. On push to main, a GitHub Actions workflow logs in to Octelium through the github-actions OIDC identity provider as gitops-sync and runs octeliumctl apply with prune for Users, Groups and Policies; pull requests get a dry-run. The octelium-config files are applied by hand with octeliumctl, and AWS infrastructure is applied with terragrunt, both from the laptop.</desc>
+
+      <!-- Zone: k3s cluster -->
+      <rect x="520" y="64" width="456" height="368" rx="8" fill="rgba(245,245,245,0.02)" stroke="rgba(245,245,245,0.10)" stroke-width="0.8" stroke-dasharray="4,3"/>
+      <rect x="712" y="58" width="72" height="12" rx="2" fill="#2d3142"/>
+      <text x="748" y="67" class="zl">K3S CLUSTER</text>
+
+      <!-- Arrows: git-driven -->
+      <line x1="168" y1="188" x2="240" y2="188" stroke="#f08a59" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <line x1="416" y1="124" x2="544" y2="124" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="704" y1="124" x2="784" y2="124" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="328" y1="280" x2="328" y2="352" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="416" y1="380" x2="784" y2="380" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+      <!-- Arrows: manual from the laptop -->
+      <path d="M 112,216 V 456 Q 112,464 120,464 H 864 Q 872,464 872,456 V 408" fill="none" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+      <path d="M 56,216 V 516 Q 56,524 64,524 H 784" fill="none" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+      <!-- Arrow labels -->
+      <rect x="182" y="168" width="44" height="12" rx="2" fill="#2d3142"/>
+      <text x="204" y="177" class="al acc">git push</text>
+      <rect x="432" y="104" width="72" height="12" rx="2" fill="#2d3142"/>
+      <text x="468" y="113" class="al">SSH · RO KEY</text>
+      <rect x="724" y="104" width="40" height="12" rx="2" fill="#2d3142"/>
+      <text x="744" y="113" class="al">SYNC</text>
+      <rect x="336" y="310" width="52" height="12" rx="2" fill="#2d3142"/>
+      <text x="362" y="319" class="al">PUSH · PR</text>
+      <rect x="588" y="360" width="76" height="12" rx="2" fill="#2d3142"/>
+      <text x="626" y="369" class="al">apply --prune</text>
+      <rect x="388" y="444" width="188" height="12" rx="2" fill="#2d3142"/>
+      <text x="482" y="453" class="al">octeliumctl apply octelium-config/</text>
+      <rect x="436" y="504" width="92" height="12" rx="2" fill="#2d3142"/>
+      <text x="482" y="513" class="al">terragrunt apply</text>
+
+      <!-- Node: Laptop -->
+      <rect x="24" y="160" width="144" height="56" rx="6" fill="#2d3142"/>
+      <rect x="24" y="160" width="144" height="56" rx="6" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+      <rect x="32" y="168" width="28" height="12" rx="2" fill="transparent" stroke="rgba(142,140,131,0.40)" stroke-width="0.8"/>
+      <text x="46" y="177" class="tag" fill="#949eb2">DEV</text>
+      <text x="96" y="192" class="nt">Laptop</text>
+      <text x="96" y="206" class="ns">git · terragrunt</text>
+
+      <!-- Node: GitHub repo -->
+      <rect x="240" y="96" width="176" height="184" rx="6" fill="#2d3142"/>
+      <rect x="240" y="96" width="176" height="184" rx="6" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+      <rect x="248" y="104" width="28" height="12" rx="2" fill="transparent" stroke="rgba(142,140,131,0.40)" stroke-width="0.8"/>
+      <text x="262" y="113" class="tag" fill="#949eb2">GIT</text>
+      <text x="328" y="176" class="nt">octelium-gitops</text>
+      <text x="328" y="192" class="ns">private repo · main</text>
+      <text x="328" y="208" class="ns">apps/ · Helm charts</text>
+      <text x="328" y="224" class="ns">octelium/ users</text>
+
+      <!-- Node: GitHub Actions -->
+      <rect x="240" y="352" width="176" height="56" rx="6" fill="#2d3142"/>
+      <rect x="240" y="352" width="176" height="56" rx="6" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+      <rect x="248" y="360" width="24" height="12" rx="2" fill="transparent" stroke="rgba(142,140,131,0.40)" stroke-width="0.8"/>
+      <text x="260" y="369" class="tag" fill="#949eb2">CI</text>
+      <text x="328" y="384" class="nt">GitHub Actions</text>
+      <text x="328" y="398" class="ns">OIDC → gitops-sync</text>
+
+      <!-- Node: Argo CD (focal) -->
+      <rect x="544" y="96" width="160" height="56" rx="6" fill="#2d3142"/>
+      <rect x="544" y="96" width="160" height="56" rx="6" fill="rgba(240,138,89,0.08)" stroke="#f08a59" stroke-width="1"/>
+      <rect x="552" y="104" width="24" height="12" rx="2" fill="transparent" stroke="rgba(240,138,89,0.50)" stroke-width="0.8"/>
+      <text x="564" y="113" class="tag" fill="#f08a59">CD</text>
+      <text x="624" y="128" class="nt">Argo CD</text>
+      <text x="624" y="142" class="ns">root.yaml · App of Apps</text>
+
+      <!-- Node: Helm charts -->
+      <rect x="784" y="96" width="176" height="56" rx="6" fill="#2d3142"/>
+      <rect x="784" y="96" width="176" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <rect x="792" y="104" width="28" height="12" rx="2" fill="transparent" stroke="rgba(245,245,245,0.40)" stroke-width="0.8"/>
+      <text x="806" y="113" class="tag" fill="#f5f5f5">K8S</text>
+      <text x="872" y="128" class="nt">8 Helm charts</text>
+      <text x="872" y="142" class="ns">apps/ · one per chart</text>
+
+      <!-- Node: Octelium API -->
+      <rect x="784" y="352" width="176" height="56" rx="6" fill="#2d3142"/>
+      <rect x="784" y="352" width="176" height="56" rx="6" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <rect x="792" y="360" width="28" height="12" rx="2" fill="transparent" stroke="rgba(245,245,245,0.40)" stroke-width="0.8"/>
+      <text x="806" y="369" class="tag" fill="#f5f5f5">OCT</text>
+      <text x="872" y="384" class="nt">Octelium API</text>
+      <text x="872" y="398" class="ns">Users · Groups · Policies</text>
+
+      <!-- Node: AWS -->
+      <rect x="784" y="496" width="176" height="56" rx="6" fill="#2d3142"/>
+      <rect x="784" y="496" width="176" height="56" rx="6" fill="rgba(245,245,245,0.03)" stroke="rgba(245,245,245,0.30)" stroke-width="1"/>
+      <rect x="792" y="504" width="28" height="12" rx="2" fill="transparent" stroke="rgba(245,245,245,0.22)" stroke-width="0.8"/>
+      <text x="806" y="513" class="tag" fill="#949eb2">AWS</text>
+      <text x="872" y="528" class="nt">AWS account</text>
+      <text x="872" y="542" class="ns">network · octelium · rds</text>
+
+      <!-- Legend strip -->
+      <line x1="40" y1="576" x2="960" y2="576" stroke="rgba(245,245,245,0.10)" stroke-width="0.8"/>
+      <text x="40" y="592" class="lgh">LEGEND</text>
+      <rect x="40" y="602" width="14" height="10" rx="2" fill="rgba(240,138,89,0.08)" stroke="#f08a59" stroke-width="1"/>
+      <text x="60" y="610" class="lg">Focal · Argo CD</text>
+      <rect x="156" y="602" width="14" height="10" rx="2" fill="#393e53" stroke="#f5f5f5" stroke-width="1"/>
+      <text x="176" y="610" class="lg">In-cluster</text>
+      <rect x="248" y="602" width="14" height="10" rx="2" fill="rgba(245,245,245,0.03)" stroke="rgba(245,245,245,0.30)" stroke-width="1"/>
+      <text x="268" y="610" class="lg">AWS managed</text>
+      <rect x="344" y="602" width="14" height="10" rx="2" fill="rgba(191,192,192,0.10)" stroke="#949eb2" stroke-width="1"/>
+      <text x="364" y="610" class="lg">External</text>
+      <line x1="428" y1="607" x2="456" y2="607" stroke="#f08a59" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="464" y="610" class="lg">Push</text>
+      <line x1="508" y1="607" x2="536" y2="607" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="544" y="610" class="lg">Automated (git-driven)</text>
+      <line x1="668" y1="607" x2="696" y2="607" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+      <text x="704" y="610" class="lg">Manual from the laptop</text>
+    </svg></div>
+  </div></section>
+
+  <!-- 20 Access -->
+  <section><div class="slide">
+    <p class="eyebrow">Access</p>
+    <h2>Who can reach what</h2>
+    <div class="cols">
+      <div>
+        <h3>Identities</h3>
+        <table>
+          <tr><th>Who</th><th>Logs in with</th><th>May</th></tr>
+          <tr><td><b>kamil</b></td><td>Cognito (Google) + TOTP for admin work</td><td>Everything (superadmin, <code>admins</code> group, outside gitops); the Core API and admin Services only after the TOTP</td></tr>
+          <tr><td><b>torvehammok</b></td><td>Cognito (Google)</td><td>Services in <code>apps-dev</code>, Argo CD UI</td></tr>
+          <tr><td>gitops-sync</td><td>GitHub OIDC, main</td><td>Create, update, delete Users, Groups, Policies</td></tr>
+          <tr><td>gitops-plan</td><td>GitHub OIDC, PRs</td><td>Read only (dry-run diff)</td></tr>
+          <tr><td>4 rotators</td><td>k3s service-account token</td><td>Get and update one Octelium secret each, 15-min sessions</td></tr>
+        </table>
+      </div>
+      <div>
+        <h3>Services</h3>
+        <table>
+          <tr><th>Service</th><th>Upstream</th><th>Credential injected</th></tr>
+          <tr><td><code>argocd.default</code></td><td>argocd-server</td><td>none (Argo CD SSO)</td></tr>
+          <tr><td><code>k3s-octelium.admin-space</code></td><td>k3s API, read-only (admins)</td><td>3-hour SA token</td></tr>
+          <tr><td><code>k3s-admin.admin-space</code></td><td>k3s API, cluster-admin (admins + TOTP)</td><td>3-hour SA token</td></tr>
+          <tr><td><code>vps-k8s.admin-space</code></td><td>VPS kube API</td><td>client certificate</td></tr>
+          <tr><td><code>rds-master.admin-space</code></td><td>RDS, master user (admins + TOTP)</td><td>15-min IAM token, on request</td></tr>
+          <tr><td><code>rds-aether.apps-prod</code></td><td>RDS, user aether</td><td>15-min IAM token</td></tr>
+          <tr><td><code>rds-iam.apps-prod</code></td><td>RDS, user octelium_iam</td><td>15-min IAM token</td></tr>
+        </table>
+        <p class="note">Default deny: a Service is reachable only if one of the identity's policies allows it. Every session ends after 4 hours. Admin step-up: the <code>admin-step-up</code> Policy denies <code>k3s-admin</code>, <code>rds-master</code> and the Core API (<code>octeliumctl</code>) unless the session's last login was a pinned TOTP.</p>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 21 A request -->
+  <section><div class="slide">
+    <p class="eyebrow">A request, step by step</p>
+    <h2>torvehammok opens Argo CD</h2>
+    <div class="cards c3">
+      <div class="card"><span class="n">01 · CONNECT</span><h3>Join through the client</h3><p><code>octelium connect</code> opens a WireGuard tunnel on 53820/udp. Argo CD is private, so it isn't reachable without it.</p></div>
+      <div class="card"><span class="n">02 · LOG IN</span><h3>Prove identity</h3><p>The session comes from a Cognito login with Google. Octelium knows this is the user torvehammok.</p></div>
+      <div class="card"><span class="n">03 · DECIDE</span><h3>Check the policy</h3><p>The <code>developer</code> policy allows <code>argocd.default</code>, so the request passes. Anything else is denied.</p></div>
+      <div class="card"><span class="n">04 · PROXY</span><h3>Forward inside the cluster</h3><p>The Service proxy serves TLS with the <code>*.local</code> certificate and forwards to <code>argocd-server</code>. A NetworkPolicy lets only the octelium namespace in.</p></div>
+      <div class="card"><span class="n">05 · RECORD</span><h3>Write the audit log</h3><p>The decision and the request go to the audit log, then through the collector to Grafana Cloud.</p></div>
+      <div class="card"><span class="n">06 · APP LOGIN</span><h3>Argo CD's own check</h3><p>Argo CD signs in through Cognito again and applies its own RBAC: only kamil is admin, everyone else gets no role.</p></div>
+    </div>
+  </div></section>
+
+  <!-- 22 Operating -->
+  <section><div class="slide">
+    <p class="eyebrow">Day 2</p>
+    <h2>What runs by itself, and what needs a human</h2>
+    <div class="cols">
+      <div>
+        <h3>Runs by itself</h3>
+        <table>
+          <tr><td>Every 10 min</td><td>New RDS IAM token</td></tr>
+          <tr><td>Hourly</td><td>New k3s API tokens (read-only, admin) · Grafana token re-synced</td></tr>
+          <tr><td>~2027-02-10</td><td>TLS certificate renewed by cert-manager</td></tr>
+          <tr><td>Before Dec 2027</td><td>k3s leaf certificates renew when k3s restarts in the last 120 days</td></tr>
+          <tr><td>Daily</td><td>Ubuntu security patches</td></tr>
+        </table>
+      </div>
+      <div>
+        <h3>Needs a human</h3>
+        <ul>
+          <li>Users and policies: a pull request to <code>octelium-gitops</code>.</li>
+          <li>Services and identity providers: <code>octeliumctl apply</code> on <code>octelium-config/</code>.</li>
+          <li>RDS master access: <code>scripts/rds-master-token.py</code> steps up if needed, mints a 15-min token on request and prints the <code>psql</code> command; the token expires by itself.</li>
+          <li>New Authenticators start <code>PENDING</code> (except kamil's): an admin approves them with <code>octeliumctl update authn --approve</code>.</li>
+          <li>Node access: AWS console only (Session Manager or EC2 Instance Connect).</li>
+          <li>k3s CAs expire in 2036: <code>docs/k3s-certificate-renewal.md</code>.</li>
+          <li>Open items: the security audit that follows, details in <code>security_hardening.md</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 23 Onboarding an admin -->
+  <section><div class="slide">
+    <p class="eyebrow">Day 2 · Onboarding</p>
+    <h2>Making someone an admin</h2>
+    <div class="cards c3 tight">
+      <div class="card"><span class="n">01 · GITOPS</span><h3>Bind and join</h3><p>After their first Google sign-in, add their Cognito <code>sub</code> to <code>identities</code> (login matches it, never the email) and <code>groups: ["admins"]</code> to their User in <code>gitops/octelium/users/</code>. Push to main; CI applies it.</p></div>
+      <div class="card"><span class="n">02 · FIRST LOGIN</span><h3>Register a TOTP</h3><p>At their next web login Octelium makes every admin register an Authenticator. It starts <code>PENDING</code>, so it opens nothing yet.</p></div>
+      <div class="card"><span class="n">03 · OUT OF BAND</span><h3>Confirm it's theirs</h3><p><code>octeliumctl get authn --user &lt;user&gt;</code> shows its name. Check it with them on a call or in person, so someone holding only their Google login can't slip in their own.</p></div>
+      <div class="card"><span class="n">04 · APPROVE</span><h3>Activate it</h3><p><code>octeliumctl update authn --approve &lt;name&gt;</code>. Anything else they registered stays <code>PENDING</code>, or gets <code>--reject</code>.</p></div>
+      <div class="card"><span class="n">05 · PIN</span><h3>Pin the name</h3><p>Add it to the list in <code>gitops/octelium/policies/admin-step-up.yaml</code> and push. Only pinned TOTPs unlock <code>k3s-admin</code>, <code>rds-master</code> and the Core API.</p></div>
+      <div class="card"><span class="n">06 · DAILY · OFFBOARD</span><h3>Use it, then remove it</h3><p><b>Daily:</b> <code>octelium auth authn &lt;name&gt;</code> before admin work. <b>Offboard:</b> drop the group and the pin, then delete their Sessions.</p></div>
+    </div>
+    <p class="note">Why TOTP, not a passkey: FIDO works only in the browser, while <code>octeliumctl</code>, <code>kubectl</code> and <code>psql</code> run from the CLI. Octelium has no per-user limit on Authenticators; <code>PENDING</code> plus approval is the limit.</p>
+  </div></section>
+
+  <!-- 24 RDS master access -->
+  <section><div class="slide">
+    <p class="eyebrow">Day 2 · RDS master</p>
+    <h2>There is no master password. There is a 15-minute token.</h2>
+    <div class="cards c3 tight">
+      <div class="card"><span class="n">01 · STEP UP</span><h3>Run the script</h3><p><code>python3 scripts/rds-master-token.py</code> reports whether you're logged in and whether the session is stepped up. Only if not, it logs you in or asks for your TOTP code (<code>octelium auth authn</code>).</p></div>
+      <div class="card"><span class="n">02 · MINT</span><h3>Make a token</h3><p>Choose <b>1</b>: your own AWS credentials mint a 15-min IAM token for <code>postgres</code>, swapped into the Octelium secret <code>rds-master-token</code>. Nobody sees it.</p></div>
+      <div class="card"><span class="n">03 · CONNECT</span><h3>Open psql</h3><p>The script prints the command: <code>psql -h rds-master.admin-space.local.octelium.kroplowa.pl</code>, through the desktop app's connection. Octelium logs in upstream as <code>postgres</code> with the token.</p></div>
+      <div class="card"><span class="n">04 · WORK</span><h3>Mind the clock</h3><p>RDS checks the token only when a connection opens, so an open psql outlives the 15 minutes. A new connection after that means running the script again.</p></div>
+      <div class="card"><span class="n">05 · EXPIRY</span><h3>Nothing to clean up</h3><p>The token expires by itself after 15 minutes. To end it early, choice <b>2</b> writes the placeholder <code>revoked</code>, which RDS rejects. The secret always exists, because Octelium won't apply <code>rds-master.yaml</code> without it.</p></div>
+      <div class="card"><span class="n">06 · BREAK-GLASS</span><h3>Without Octelium</h3><p><code>postgres</code> is IAM-only (<code>GRANT rds_iam</code>). <code>aws rds modify-db-instance --master-user-password</code> sets a password, and IAM stops being the only way in until <code>rds_iam</code> is granted again.</p></div>
+    </div>
+  </div></section>
+
+  <!-- 25 RDS master: who can get in -->
+  <section><div class="slide">
+    <p class="eyebrow">Day 2 · RDS master · access control</p>
+    <h2>Four locks before anyone is <code>postgres</code></h2>
+    <div class="split" style="grid-template-columns: 1fr 34%;">
+      <div class="visual">
+        <svg viewBox="0 0 760 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="rdsmaster-title rdsmaster-desc">
+          <title id="rdsmaster-title">How access to the RDS master user is controlled</title>
+          <desc id="rdsmaster-desc">To mint, an admin signs a 15-minute IAM token with their own AWS credentials and writes it into the Octelium secret rds-master-token through the Core API, which needs the admins Group and a pinned TOTP. To connect, psql goes through the rds-master Service, again admins only with the pinned TOTP; Octelium injects the token and connects to the private RDS instance with TLS verified. The admin never sees the token.</desc>
+
+          <!-- Lanes -->
+          <rect x="150" y="14" width="602" height="110" rx="8" fill="none" stroke="rgba(245,245,245,0.20)" stroke-dasharray="4 3"/>
+          <rect x="160" y="8" width="168" height="12" rx="2" fill="#2d3142"/><text class="azl" x="166" y="17">MINT · RDS-MASTER-TOKEN.PY</text>
+          <rect x="150" y="196" width="602" height="110" rx="8" fill="none" stroke="rgba(245,245,245,0.20)" stroke-dasharray="4 3"/>
+          <rect x="160" y="190" width="160" height="12" rx="2" fill="#2d3142"/><text class="azl" x="166" y="199">CONNECT · PSQL VIA THE APP</text>
+
+          <!-- Flows -->
+          <path d="M70 135 V74 H164" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+          <rect x="97" y="62" width="34" height="12" rx="2" fill="#2d3142"/><text x="114" y="71" class="al">SIGN</text>
+          <line x1="326" y1="74" x2="370" y2="74" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <line x1="542" y1="74" x2="576" y2="74" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+          <path d="M70 195 V256 H370" fill="none" stroke="#f08a59" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+          <rect x="230" y="244" width="34" height="12" rx="2" fill="#2d3142"/><text x="247" y="253" class="al">PSQL</text>
+          <path d="M658 104 V160 H457 V224" fill="none" stroke="#bfc0c0" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+          <rect x="520" y="154" width="64" height="12" rx="2" fill="#2d3142"/><text x="552" y="163" class="al">INJECTED</text>
+          <line x1="542" y1="256" x2="576" y2="256" stroke="#bfc0c0" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+          <!-- Admin -->
+          <rect x="10" y="135" width="120" height="60" rx="6" fill="rgba(191,192,192,0.10)" stroke="#949eb2"/>
+          <text x="70" y="161" class="nt">Admin</text><text x="70" y="177" class="ns">laptop · app</text>
+
+          <!-- Mint -->
+          <rect x="166" y="44" width="160" height="60" rx="6" fill="#393e53" stroke="#f5f5f5"/>
+          <text x="246" y="70" class="nt">AWS IAM</text><text x="246" y="86" class="ns">own keys · rds-db:connect</text>
+          <circle cx="314" cy="56" r="7" fill="#f08a59"/><text x="314" y="58.5" class="tag" fill="#1d2030">3</text>
+          <rect x="372" y="44" width="170" height="60" rx="6" fill="#393e53" stroke="#f5f5f5"/>
+          <text x="457" y="70" class="nt">Core API</text><text x="457" y="86" class="ns">write the secret</text>
+          <circle cx="512" cy="56" r="7" fill="#f08a59"/><text x="512" y="58.5" class="tag" fill="#1d2030">1</text>
+          <circle cx="530" cy="56" r="7" fill="#f08a59"/><text x="530" y="58.5" class="tag" fill="#1d2030">2</text>
+          <rect x="578" y="44" width="160" height="60" rx="6" fill="rgba(240,138,89,0.08)" stroke="#f08a59"/>
+          <text x="658" y="70" class="nt">rds-master-token</text><text x="658" y="86" class="ns">15 min · never shown</text>
+
+          <!-- Connect -->
+          <rect x="372" y="226" width="170" height="60" rx="6" fill="#393e53" stroke="#f5f5f5"/>
+          <text x="457" y="252" class="nt">rds-master Service</text><text x="457" y="268" class="ns">admin-space</text>
+          <circle cx="512" cy="238" r="7" fill="#f08a59"/><text x="512" y="240.5" class="tag" fill="#1d2030">1</text>
+          <circle cx="530" cy="238" r="7" fill="#f08a59"/><text x="530" y="240.5" class="tag" fill="#1d2030">2</text>
+          <rect x="578" y="226" width="160" height="60" rx="6" fill="rgba(245,245,245,0.05)" stroke="#bfc0c0"/>
+          <text x="658" y="252" class="nt">RDS · postgres</text><text x="658" y="268" class="ns">private · IAM only</text>
+          <circle cx="726" cy="238" r="7" fill="#f08a59"/><text x="726" y="240.5" class="tag" fill="#1d2030">4</text>
+        </svg>
+      </div>
+      <div class="text">
+        <ol>
+          <li><b>Identity:</b> Google via Cognito, matched by the immutable <code>sub</code>, in the <code>admins</code> Group. Everyone else gets a DENY.</li>
+          <li><b>Step-up:</b> a pinned TOTP (<code>admin-step-up</code>), both to write the secret and to open <code>rds-master</code>.</li>
+          <li><b>AWS IAM:</b> the admin's own credentials sign the token. The rotators' roles cover only their own DB users, never <code>postgres</code>.</li>
+          <li><b>Network:</b> RDS is private, 5432 only from the Octelium node, TLS <code>VERIFY_FULL</code>.</li>
+        </ol>
+        <p class="note"><code>postgres</code> has no password: <code>GRANT rds_iam</code> turns password login off, so the one in Terraform state opens nothing. Still gets through: root on the node, a rotator reading a live token (F-04), an AWS admin resetting the password (break-glass).</p>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 26 Audit: scope and verdict -->
+  <section><div class="slide">
+    <p class="eyebrow"><b>Security audit</b> · 2026-12-12 · live state, not just code</p>
+    <h2>The design holds. The shortcuts are known.</h2>
+    <div class="cols">
+      <div>
+        <h3>Scope and method</h3>
+        <ul>
+          <li><b>In scope:</b> AWS account <code>&lt;redacted&gt;</code> (eu-north-1), the EC2 node, k3s, Octelium 0.54, RDS, Cognito, the GitHub repo and CI, Grafana Cloud, the path to the VPS cluster.</li>
+          <li><b>Method:</b> live state read from the AWS APIs, <code>kubectl</code> and <code>octeliumctl</code>. Each entry point traced to what an attacker reaches from it.</li>
+          <li><b>Two buckets:</b> <span class="st poc">POC shortcuts</span> are the standard production baseline, skipped on purpose and fixed in production without discussion. <b>Findings</b> are issues in the design itself.</li>
+          <li><b>Out of scope:</b> Octelium's and Google's own code, the VPS host.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Result</h3>
+        <div class="tally">
+          <div><b style="color:#d2a8ff">5</b><span>POC SHORTCUTS</span></div>
+          <div><b style="color:#7ee2a8">0</b><span>CRIT · HIGH</span></div>
+          <div><b style="color:#f08a59">5</b><span>MEDIUM</span></div>
+          <div><b style="color:#949eb2">6</b><span>LOW</span></div>
+        </div>
+        <p class="verdict">Nothing behind the door is reachable without an identity and a matching policy, and users never hold an upstream credential. What separates this from production is the baseline we skipped on purpose. The design itself has five medium findings: privileged namespaces, NetworkPolicy gaps, the VPS client certificate, which doesn't expire yet, rotators that can read every Octelium secret, and an admin session that opens everything once it has stepped up with its TOTP. A stolen Google login alone no longer reaches any admin path.</p>
+        <div class="legend">
+          <span class="st poc">POC shortcut</span><span class="st open">Open</span><span class="st accepted">Accepted</span><span class="st partial">Partly fixed</span><span class="st done">Mitigated</span>
+        </div>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 27 Audit: attack surface -->
+  <section><div class="slide">
+    <p class="eyebrow"><b>Security audit</b> · Attack surface</p>
+    <h2>Thirteen ways in, one target</h2>
+    <div class="full">
+      <svg viewBox="0 0 960 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="surface-title surface-desc">
+        <title id="surface-title">Attack surface of the Octelium demo</title>
+        <desc id="surface-desc">Thirteen entry points in four groups (AWS control plane, internet ports, identity and change, off the node) all lead to one EC2 node. Root on that node reaches every upstream credential, RDS, both Kubernetes APIs and Argo CD. Each entry point is coloured by its status: mitigated, accepted, partly fixed, open, or a POC shortcut.</desc>
+
+        <!-- Zones -->
+        <rect x="190" y="12" width="580" height="94" rx="8" fill="none" stroke="rgba(245,245,245,0.20)" stroke-dasharray="4 3"/>
+        <rect x="200" y="6" width="108" height="12" rx="2" fill="#2d3142"/><text class="azl" x="206" y="15">AWS CONTROL PLANE</text>
+        <rect x="10" y="132" width="250" height="246" rx="8" fill="none" stroke="rgba(245,245,245,0.20)" stroke-dasharray="4 3"/>
+        <rect x="20" y="126" width="132" height="12" rx="2" fill="#2d3142"/><text class="azl" x="26" y="135">INTERNET · OPEN PORTS</text>
+        <rect x="700" y="132" width="250" height="246" rx="8" fill="none" stroke="rgba(245,245,245,0.20)" stroke-dasharray="4 3"/>
+        <rect x="710" y="126" width="108" height="12" rx="2" fill="#2d3142"/><text class="azl" x="716" y="135">IDENTITY &amp; CHANGE</text>
+        <rect x="60" y="404" width="840" height="88" rx="8" fill="none" stroke="rgba(245,245,245,0.20)" stroke-dasharray="4 3"/>
+        <rect x="70" y="398" width="80" height="12" rx="2" fill="#2d3142"/><text class="azl" x="76" y="407">OFF THE NODE</text>
+
+        <!-- Attack paths into the node -->
+        <line x1="480" y1="106" x2="480" y2="144" stroke="#f08a59" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <line x1="260" y1="255" x2="324" y2="255" stroke="#f08a59" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <line x1="700" y1="255" x2="636" y2="255" stroke="#f08a59" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <line x1="480" y1="404" x2="480" y2="366" stroke="#f08a59" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+
+        <!-- AWS control plane -->
+        <g><rect x="206" y="32" width="176" height="58" rx="5" fill="#393e53" stroke="rgba(245,245,245,0.16)"/><rect x="206" y="32" width="4" height="58" rx="2" fill="#d2a8ff"/><text class="as1" x="220" y="56">AWS IAM &amp; root</text><text class="as2" x="220" y="74">personal account</text><text class="asid" x="372" y="56" fill="#d2a8ff">POC</text></g>
+        <g><rect x="392" y="32" width="176" height="58" rx="5" fill="#393e53" stroke="rgba(245,245,245,0.16)"/><rect x="392" y="32" width="4" height="58" rx="2" fill="#d2a8ff"/><text class="as1" x="406" y="56">SSM · Instance Connect</text><text class="as2" x="406" y="74">IAM admin → root shell</text><text class="asid" x="558" y="56" fill="#d2a8ff">POC</text></g>
+        <g><rect x="578" y="32" width="176" height="58" rx="5" fill="#393e53" stroke="rgba(245,245,245,0.16)"/><rect x="578" y="32" width="4" height="58" rx="2" fill="#7ee2a8"/><text class="as1" x="592" y="56">S3 OIDC issuer</text><text class="as2" x="592" y="74">public keys · TF writes</text><text class="asid" x="744" y="56" fill="#7ee2a8">OK</text></g>
+
+        <!-- Internet -->
+        <g><rect x="24" y="150" width="222" height="58" rx="5" fill="#393e53" stroke="rgba(245,245,245,0.16)"/><rect x="24" y="150" width="4" height="58" rx="2" fill="#949eb2"/><text class="as1" x="38" y="174">443/tcp · HTTPS, gRPC</text><text class="as2" x="38" y="192">login first, then policy</text><text class="asid" x="236" y="174" fill="#949eb2">F-09</text></g>
+        <g><rect x="24" y="226" width="222" height="58" rx="5" fill="#393e53" stroke="rgba(245,245,245,0.16)"/><rect x="24" y="226" width="4" height="58" rx="2" fill="#949eb2"/><text class="as1" x="38" y="250">53820/udp · WireGuard</text><text class="as2" x="38" y="268">peer keys only after login</text><text class="asid" x="236" y="250" fill="#949eb2">F-09</text></g>
+        <g><rect x="24" y="302" width="222" height="58" rx="5" fill="#393e53" stroke="rgba(245,245,245,0.16)"/><rect x="24" y="302" width="4" height="58" rx="2" fill="#949eb2"/><text class="as1" x="38" y="326">22/tcp · SSH</text><text class="as2" x="38" y="344">EC2 Instance Connect range only</text><text class="asid" x="236" y="326" fill="#949eb2">F-10</text></g>
+
+        <!-- Identity and change -->
+        <g><rect x="714" y="150" width="222" height="58" rx="5" fill="#393e53" stroke="rgba(245,245,245,0.16)"/><rect x="714" y="150" width="4" height="58" rx="2" fill="#d2a8ff"/><text class="as1" x="728" y="174">Cognito + Google login</text><text class="as2" x="728" y="192">Google MFA · TOTP for admins</text><text class="asid" x="926" y="174" fill="#d2a8ff">POC</text></g>
+        <g><rect x="714" y="226" width="222" height="58" rx="5" fill="#393e53" stroke="rgba(245,245,245,0.16)"/><rect x="714" y="226" width="4" height="58" rx="2" fill="#d2a8ff"/><text class="as1" x="728" y="250">GitHub main → CI</text><text class="as2" x="728" y="268">no reviews on the Free plan</text><text class="asid" x="926" y="250" fill="#d2a8ff">POC</text></g>
+        <g><rect x="714" y="302" width="222" height="58" rx="5" fill="#393e53" stroke="rgba(245,245,245,0.16)"/><rect x="714" y="302" width="4" height="58" rx="2" fill="#e3b341"/><text class="as1" x="728" y="326">Octelium API, machines</text><text class="as2" x="728" y="344">rotators read every Secret</text><text class="asid" x="926" y="326" fill="#e3b341">F-04</text></g>
+
+        <!-- Off the node -->
+        <g><rect x="76" y="420" width="192" height="58" rx="5" fill="#393e53" stroke="rgba(245,245,245,0.16)"/><rect x="76" y="420" width="4" height="58" rx="2" fill="#7ee2a8"/><text class="as1" x="90" y="444">The laptop</text><text class="as2" x="90" y="462">state opens nothing</text><text class="asid" x="258" y="444" fill="#7ee2a8">OK</text></g>
+        <g><rect x="280" y="420" width="192" height="58" rx="5" fill="#393e53" stroke="rgba(245,245,245,0.16)"/><rect x="280" y="420" width="4" height="58" rx="2" fill="#739fdf"/><text class="as1" x="294" y="444">Images and charts</text><text class="as2" x="294" y="462">pinned, never bumped</text><text class="asid" x="462" y="444" fill="#739fdf">F-08</text></g>
+        <g><rect x="484" y="420" width="192" height="58" rx="5" fill="#393e53" stroke="rgba(245,245,245,0.16)"/><rect x="484" y="420" width="4" height="58" rx="2" fill="#e3b341"/><text class="as1" x="498" y="444">Grafana Cloud</text><text class="as2" x="498" y="462">egress · token not rotated</text><text class="asid" x="666" y="444" fill="#e3b341">F-03</text></g>
+        <g><rect x="688" y="420" width="192" height="58" rx="5" fill="#393e53" stroke="rgba(245,245,245,0.16)"/><rect x="688" y="420" width="4" height="58" rx="2" fill="#e3b341"/><text class="as1" x="702" y="444">VPS kube API</text><text class="as2" x="702" y="462">long-lived client cert</text><text class="asid" x="870" y="444" fill="#e3b341">F-03</text></g>
+
+        <!-- The target -->
+        <rect x="330" y="150" width="300" height="210" rx="8" fill="rgba(240,138,89,0.10)" stroke="#f08a59" stroke-width="1.4"/>
+        <text class="zl" x="480" y="176">THE TARGET · ONE EC2 NODE</text>
+        <text class="nt" x="480" y="202">k3s + Octelium</text>
+        <text class="ns" x="480" y="220">Octelium Postgres · k3s state.db</text>
+        <text class="ns" x="480" y="236">every upstream credential</text>
+        <line x1="350" y1="254" x2="610" y2="254" stroke="rgba(245,245,245,0.15)"/>
+        <text class="zl" x="480" y="274">REACHABLE FROM HERE</text>
+        <text class="ns" x="480" y="294">RDS Postgres · VPS kube API</text>
+        <text class="ns" x="480" y="310">k3s API · Argo CD · Grafana token</text>
+        <text class="nt" x="480" y="342" style="fill:#f08a59">root here = everything</text>
+      </svg>
+    </div>
+    <div class="legend">
+      <span class="st poc">POC shortcut</span><span class="st open">Open</span><span class="st accepted">Accepted</span><span class="st partial">Partly fixed</span><span class="st done">Mitigated</span>
+    </div>
+  </div></section>
+
+  <!-- 28 Audit: controls that hold -->
+  <section><div class="slide">
+    <p class="eyebrow"><b>Security audit</b> · Controls that hold</p>
+    <h2>What already stops an attacker</h2>
+    <table class="audit dense">
+      <tr><th>Threat</th><th>Control in place</th><th>What still gets through</th></tr>
+      <tr><td>Port scan, exposed admin APIs</td><td>Only 443, 53820/udp and 22 (EC2 Instance Connect range) open. 6443, 10250, 9100 and 5432 closed. RDS private, no NAT.</td><td>A pre-auth bug in Octelium itself (F-09)</td></tr>
+      <tr><td>Lateral movement on a VPN</td><td>No network to join: every Service is checked per identity and per request, default deny.</td><td>Whatever the stolen identity's policies allow</td></tr>
+      <tr><td>Stolen upstream credential</td><td>Users never hold one: Octelium injects it. RDS IAM tokens live 15 min, k3s tokens 3 hours, read-only by default.</td><td>VPS client certificate doesn't expire (F-03)</td></tr>
+      <tr><td>Compromised pod</td><td>IMDSv2 hop limit 1 (no node role), narrow IRSA roles, NetworkPolicies, Pod Security, LimitRanges.</td><td>Three privileged namespaces (F-01), policy gaps (F-02)</td></tr>
+      <tr><td>Database interception</td><td>5432 only from the node, <code>rds.force_ssl=1</code>, Octelium verifies the server (<code>VERIFY_FULL</code>).</td><td>Root on the node</td></tr>
+      <tr><td>Secrets in git or CI</td><td>CI logs in with GitHub OIDC, Argo CD uses a read-only deploy key, the Grafana token comes from Secrets Manager.</td><td>Nothing found in the repo</td></tr>
+      <tr><td>Stolen laptop or Terraform state</td><td>The RDS master is IAM-only: kamil mints a 15-min token on request. The password in state opens nothing; the Cognito client secret alone grants nothing.</td><td>kamil's own AWS keys (POC)</td></tr>
+      <tr><td>Stolen Google login</td><td>Admin paths (Core API, <code>k3s-admin</code>, <code>rds-master</code>) need a session stepped up with a pinned TOTP. New Authenticators start <code>PENDING</code>. Tested: a Google-only session is denied on the Core API and <code>k3s-admin</code>.</td><td>Read-only <code>kubectl</code>, the Argo CD UI</td></tr>
+      <tr><td>Impersonation via email</td><td>Octelium and Argo CD match the immutable Cognito <code>sub</code>, never the email (<code>disableEmailAsIdentity</code>, <code>identifierClaim: sub</code>). An account that sets someone else's email matches no one.</td><td>A self-signup Cognito pool (POC)</td></tr>
+      <tr><td>Stolen machine identity</td><td>Rotators and CI hold no stored credential; their Octelium sessions last 15 minutes.</td><td>A compromised rotator reads every Octelium Secret (F-04)</td></tr>
+      <tr><td>Data at rest</td><td>k3s Secrets encrypted, root volume and RDS encrypted.</td><td>—</td></tr>
+      <tr><td>TLS expiry or spoofing</td><td>cert-manager renews the Let's Encrypt wildcard by DNS-01, 30 days ahead.</td><td>A failed renewal alerts nobody (POC)</td></tr>
+      <tr><td>Argo CD takeover</td><td>Behind Octelium, Cognito login only, local admin disabled. Read-only for everyone; admin bound to kamil's Cognito <code>sub</code>, not an email.</td><td>An unreviewed commit to <code>main</code> (POC)</td></tr>
+      <tr><td>Unpatched OS</td><td>unattended-upgrades installs security patches daily.</td><td>Kernel fixes wait for a manual reboot (F-08)</td></tr>
+    </table>
+  </div></section>
+
+  <!-- 29 Audit: POC shortcuts -->
+  <section><div class="slide">
+    <p class="eyebrow"><b>Security audit</b> · Out of scope for a POC</p>
+    <h2>Shortcuts we took. Production fixes them, no questions asked.</h2>
+    <div class="cards c3 tight">
+      <div class="card"><span class="n">AWS ACCOUNT</span><h3>Account hygiene</h3>
+        <p class="why"><b>POC:</b> a personal account shared with other projects. Old root key, no MFA, long-lived keys, no CloudTrail trail or GuardDuty.</p>
+        <p class="prod"><b>Production:</b> a dedicated account in the org; Identity Center with MFA, no access keys; SCPs; org trail and GuardDuty; default EBS encryption; SSM as a logged break-glass role.</p></div>
+      <div class="card"><span class="n">HUMAN LOGIN</span><h3>MFA</h3>
+        <p class="why"><b>POC:</b> Cognito MFA is off. Logins rely on Google's own MFA; only admin work needs an Octelium TOTP on top.</p>
+        <p class="prod"><b>Production:</b> the same split. Critical resources are reached from the CLI, so the TOTP step-up guards every admin path; browser logins open nothing critical and stay on the IdP's MFA. Cognito MFA and threat protection on; password sign-in off.</p></div>
+      <div class="card"><span class="n">CHANGE CONTROL</span><h3>Reviews on main</h3>
+        <p class="why"><b>POC:</b> GitHub Free can't protect a branch of a private repo, and there's one maintainer.</p>
+        <p class="prod"><b>Production:</b> GitHub Team; a ruleset on <code>main</code> with a PR, a review, the dry-run check and signed commits; CODEOWNERS on <code>octelium/</code> and <code>.github/</code>.</p></div>
+      <div class="card"><span class="n">RECOVERY</span><h3>Backups and availability</h3>
+        <p class="why"><b>POC:</b> one node in one AZ, no RDS backups, no copies of k3s or Octelium's Postgres. Everything rebuilds from Terraform and git.</p>
+        <p class="prod"><b>Production:</b> 3 nodes or EKS across AZs; Octelium's stores on RDS and ElastiCache; point-in-time recovery; AWS Backup in another account; a tested restore.</p></div>
+      <div class="card"><span class="n">DETECTION</span><h3>Alerts and audit trail</h3>
+        <p class="why"><b>POC:</b> a human watches during demos. Telemetry reaches Grafana, but there are no rules and the k8s audit log is off.</p>
+        <p class="prod"><b>Production:</b> Kubernetes audit log; alerts on the served certificate, rotator failures, node memory and disk, collector errors, Octelium health, GuardDuty.</p></div>
+    </div>
+    <p class="note">Also left for production: an allow-list of source IPs on 443 and restricting <code>ssm:SendCommand</code>.</p>
+  </div></section>
+
+  <!-- 30 Audit: findings in the design -->
+  <section><div class="slide">
+    <p class="eyebrow"><b>Security audit</b> · Findings in the design</p>
+    <h2>What would carry into production as built</h2>
+    <table class="audit dense ids">
+      <colgroup><col><col><col style="width:40%"><col><col style="width:38%"></colgroup>
+      <tr><th>ID</th><th>Severity</th><th>Finding</th><th>Status</th><th>Assessment and production fix</th></tr>
+      <tr><td>F-01</td><td><span class="sev med">MED</span></td><td><b>Three privileged namespaces:</b> octelium, kube-system, node-exporter. A pod there can become root on the node.</td><td><span class="st partial">Partly fixed</span></td><td>Done: rotators on their own image (<code>octeliumctl</code> baked in, no host mounts), their namespace restricted. gwagent and multus need host networking, node-exporter host mounts. Next: an admission policy pinning node-exporter to just that.</td></tr>
+      <tr><td>F-02</td><td><span class="sev med">MED</span></td><td><b>NetworkPolicy gaps:</b> kube-system not isolated, octelium trusted by every namespace, hostNetwork pods bypass policies.</td><td><span class="st partial">Partly fixed</span></td><td>Default deny in kube-system too; host-level policies (Cilium) for hostNetwork pods.</td></tr>
+      <tr><td>F-03</td><td><span class="sev med">MED</span></td><td><b>Long-lived upstream credentials:</b> the VPS client certificate. The Grafana token never rotates.</td><td><span class="st partial">Partly fixed</span></td><td>Done: no DB password left in Octelium. <code>rds-aether</code> uses rotated 15-min IAM tokens; the master gets one only on request. Next: short-lived VPS credentials rotated like the k3s token; Grafana token rotated in Secrets Manager.</td></tr>
+      <tr><td>F-04</td><td><span class="sev med">MED</span></td><td><b>Octelium can't scope by name:</b> the target is in the gRPC body, which policies don't see. Rotators may read and update any Secret, including the VPS client certificate (<code>GetSecret</code> returns the value); <code>gitops-sync</code> may change any User.</td><td><span class="st accepted">Accepted</span></td><td>Octelium limitation: <code>update secret</code> reads before it writes, so write-only fails (tested). 15-min sessions, no stored credentials, the rotator image pinned by digest.</td></tr>
+      <tr><td>F-05</td><td><span class="sev low">LOW</span></td><td><b>A k3s rotator can mint a cluster-admin token:</b> <code>octelium-admin</code> backs the <code>k3s-admin</code> Service.</td><td><span class="st partial">Partly fixed</span></td><td>Done: daily <code>kubectl</code> (<code>k3s-octelium</code>) is read-only; only <code>k3s-admin-token-rotator</code> mints cluster-admin, for <code>k3s-admin</code> (admins after a TOTP step-up). It runs in the restricted rotators' namespace; tokens last 3 hours. Production: narrower roles per group.</td></tr>
+      <tr><td>F-06</td><td><span class="sev low">LOW</span></td><td><b>External Secrets may use every per-app role</b> (inherent to its JWT auth).</td><td><span class="st accepted">Accepted</span></td><td>Bounded by RBAC: only admins create SecretStores.</td></tr>
+      <tr><td>F-07</td><td><span class="sev low">LOW</span></td><td><b>Sessions not monitored;</b> deleting a Credential doesn't end its Sessions.</td><td><span class="st partial">Partly fixed</span></td><td>Done: every session ends after 4 hours. Next: alert on session count; revoke sessions when offboarding.</td></tr>
+      <tr><td>F-08</td><td><span class="sev low">LOW</span></td><td><b>Updates:</b> versions pinned by tag but never bumped; kernel updates wait for a manual reboot.</td><td><span class="st partial">Partly fixed</span></td><td>Renovate on the gitops repo; kured for reboots.</td></tr>
+      <tr><td>F-09</td><td><span class="sev low">LOW</span></td><td><b>443 and 53820/udp open to the world.</b> A pre-auth bug in Octelium would be exposed.</td><td><span class="st accepted">By design</span></td><td>Octelium is the auth layer. Follow its advisories and upgrade fast; Shield and rate limits.</td></tr>
+      <tr><td>F-10</td><td><span class="sev low">LOW</span></td><td><b>Port 22 for EC2 Instance Connect.</b></td><td><span class="st accepted">Accepted</span></td><td>AWS range only, IAM-authenticated. Production: close it, Session Manager only.</td></tr>
+      <tr><td>F-11</td><td><span class="sev med">MED</span></td><td><b>A stolen kamil session is everything:</b> superadmin on the Octelium API, and <code>k3s-admin</code> can read every Octelium secret from its Postgres (stored base64, not encrypted).</td><td><span class="st partial">Partly fixed</span></td><td>Done: sessions end after 4 hours; daily <code>kubectl</code> is read-only; <code>k3s-admin</code>, <code>rds-master</code> and the Core API need a pinned TOTP step-up (<code>admin-step-up</code>). Left: a session hijacked after the step-up. Production: admin rights split from the daily identity.</td></tr>
+    </table>
+  </div></section>
+
+  <!-- 31 Audit: attack paths -->
+  <section><div class="slide">
+    <p class="eyebrow"><b>Security audit</b> · Attack paths that survive production</p>
+    <h2>Four ways an attacker would still try</h2>
+    <div class="cards c4 tight">
+      <div class="card"><span class="n">PATH 01 · CONTAINED</span><h3>A stolen developer session</h3>
+        <ol>
+          <li>Malware on torvehammok's laptop takes a live Octelium session.</li>
+          <li>It reaches only <code>apps-dev</code> Services and the Argo CD UI, where it has no role.</li>
+          <li>RDS and both clusters are denied: default deny.</li>
+          <li>Every request lands in the audit log in Grafana.</li>
+        </ol>
+        <p><b>Stops it:</b> least privilege per user, short sessions.</p>
+        <p><b>Add:</b> alerts on unusual access (F-07).</p></div>
+      <div class="card"><span class="n">PATH 02 · DEPENDS WHERE</span><h3>A compromised container</h3>
+        <ol>
+          <li>A bug in an app gives code execution in a pod.</li>
+          <li>No node role (IMDS hop limit), only its own IRSA role.</li>
+          <li>NetworkPolicies limit who it can reach.</li>
+          <li>In a privileged namespace it can become root on the node, and root there is everything.</li>
+        </ol>
+        <p><b>Stops it:</b> Pod Security, IMDSv2, IRSA, policies.</p>
+        <p><b>Add:</b> F-01, F-02.</p></div>
+      <div class="card"><span class="n">PATH 03 · THE DOOR ITSELF</span><h3>A bug in Octelium</h3>
+        <ol>
+          <li>443 and 53820/udp face the whole internet.</li>
+          <li>A pre-auth flaw in the ingress or gwagent skips login and policy.</li>
+          <li>Octelium is the one trust point: this is the model's main bet.</li>
+          <li>Short-lived upstream credentials limit what is taken, once F-03 is closed.</li>
+        </ol>
+        <p><b>Stops it:</b> pinned versions, small exposed surface.</p>
+        <p><b>Add:</b> fast upgrades, rate limits (F-08, F-09).</p></div>
+      <div class="card"><span class="n">PATH 04 · TIER 0</span><h3>A stolen admin session</h3>
+        <ol>
+          <li>Malware on kamil's laptop takes a live Octelium session.</li>
+          <li>Before the TOTP step-up: Core API, <code>k3s-admin</code> and <code>rds-master</code> deny it; it gets read-only <code>kubectl</code>.</li>
+          <li>After it: superadmin, and via <code>k3s-admin</code> every Octelium secret in Octelium's Postgres.</li>
+          <li>The session dies within 4 hours, and every request is in the audit log.</li>
+        </ol>
+        <p><b>Stops it:</b> pinned TOTP step-up, 4-hour sessions.</p>
+        <p><b>Add:</b> a separate admin identity (F-11).</p></div>
+    </div>
+  </div></section>
+
+  <!-- 32 Audit: roadmap -->
+  <section><div class="slide">
+    <p class="eyebrow"><b>Security audit</b> · Remediation plan</p>
+    <h2>The road from demo to production</h2>
+    <div class="cards c3">
+      <div class="card"><span class="n">PRODUCTION BASELINE</span><h3>Undo the POC shortcuts</h3>
+        <ul>
+          <li>Octelium installed with Helm on a prepared k3s, with IRSA and cert-manager from day one</li>
+          <li>Dedicated AWS account, Identity Center, SCPs, org trail</li>
+          <li>MFA at the IdP for every human; TOTP step-up stays on every admin path</li>
+          <li>Reviews on <code>main</code>, CODEOWNERS</li>
+          <li>Remote Terraform state with locking</li>
+          <li>Backups with a tested restore</li>
+          <li>More than one node, managed data stores</li>
+          <li>Alerts and the Kubernetes audit log</li>
+        </ul></div>
+      <div class="card"><span class="n">DESIGN FIXES</span><h3>Shrink the blast radius</h3>
+        <ul>
+          <li>Admission policy pinning pods in the privileged namespaces (F-01)</li>
+          <li>Default deny in kube-system, host policies (F-02)</li>
+          <li>Short-lived VPS credentials, rotated Grafana token (F-03)</li>
+          <li>Narrower roles per group behind <code>k3s-admin</code> (F-05)</li>
+          <li>Admin rights split from the daily identity (F-11)</li>
+          <li>Renovate and scheduled reboots (F-08)</li>
+        </ul></div>
+      <div class="card"><span class="n">WATCH</span><h3>Accepted, revisit</h3>
+        <ul>
+          <li>Name-scoped Octelium policies once Octelium supports them (F-04)</li>
+          <li>Session count alerts (F-07)</li>
+          <li>Octelium security advisories (F-09)</li>
+          <li>Close port 22 (F-10)</li>
+        </ul></div>
+    </div>
+  </div></section>
+
+  <script>
+    // Build-up slides: clone the stage, drop parts from later steps, highlight the current step.
+    const stage = document.getElementById('stage');
+    document.querySelectorAll('[data-stage]').forEach(host => {
+      const n = Number(host.dataset.stage);
+      const svg = stage.content.firstElementChild.cloneNode(true);
+      svg.querySelectorAll('[data-s]').forEach(el => {
+        const s = Number(el.dataset.s);
+        if (s > n) el.remove();
+        else if (s === n) el.classList.add('new');
+      });
+      host.appendChild(svg);
+    });
+
+    // Keyboard navigation between slides.
+    const slides = [...document.querySelectorAll('section')];
+    slides.forEach((s, i) => s.firstElementChild.style.setProperty('--p', (i + 1) / slides.length));
+    const current = () => {
+      const mid = window.scrollY + window.innerHeight / 2;
+      return Math.max(0, slides.findIndex(s => s.offsetTop <= mid && s.offsetTop + s.offsetHeight > mid));
+    };
+    window.addEventListener('keydown', e => {
+      const next = ['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key);
+      const prev = ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key);
+      if (!next && !prev) return;
+      e.preventDefault();
+      const i = Math.min(slides.length - 1, Math.max(0, current() + (next ? 1 : -1)));
+      slides[i].scrollIntoView({ behavior: 'smooth' });
+    });
+  </script>
+</body>
+</html>
